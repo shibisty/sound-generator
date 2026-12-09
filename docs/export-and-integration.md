@@ -1,41 +1,42 @@
-# Экспорт и связь с игрой
+# Export and game integration
 
-[← Документация](README.md)
+[← Documentation](README.md)
 
-| Кнопка | Файл | Для чего |
+| Button | File | Purpose |
 |---|---|---|
-| Экспорт / Импорт | `*.sound.json` | Проект: граф и его настройки прослушивания (погода, состояния, параметры, поток частиц). Формат `sound-blueprints`, версия 1; голый blueprint тоже импортируется. |
-| WAV… | `*.wav`, `*_loop.wav` | Офлайн-рендер с текущей погодой и состояниями: петли для `TerraSoundBank`. |
-| JS-модуль | `*.sound.js` | Автономный модуль: среда исполнения, программа, хост AudioWorklet. Для системы частиц, веб-игры, любой страницы с Web Audio. |
-| Копировать JS | буфер обмена | Текст программы (то же, что на вкладке JavaScript). |
+| Export / Import | `*.sound.json` | The project: the graph and its listening settings (weather, states, parameters, particle feed). Format `sound-blueprints`, version 1; a bare blueprint imports too. |
+| WAV… | `*.wav`, `*_loop.wav` | Offline render with the current weather and states: loops for `TerraSoundBank`. |
+| JS module | `*.sound.js` | Standalone: the runtime, the program and an AudioWorklet host. For the particle system, a web game, any page with Web Audio. |
+| Copy JS | clipboard | The program text (the same as the JavaScript tab). |
 
 ## WAV
 
-![Рендер в WAV](images/10-wav.png)
+![Render to WAV](images/10-wav.png)
 
-* 48 кГц, стерео, 16 бит PCM — Godot импортирует такой файл без вопросов.
-* Перед записью звук прогревается 1 с: реверберирующие части и фильтры успевают выйти на режим.
-* **Бесшовная петля**: рендерится длина + min(3 с, длина/4), затем хвост накладывается на начало кроссфейдом равной
-  мощности. Оба конца — некоррелированный шумоподобный сигнал, поэтому на стыке уровень не проседает.
-* После рендера показывается строка: имя, длина, LAeq всего файла, пик в дБFS. Если пик выше 0 дБFS, сигнал срезан —
-  поднимите полную шкалу «Выхода звука». Для грозы ставьте 120–125 дБ SPL.
-* Поток частиц, если он включён, тоже попадает в рендер.
+* 48 kHz, stereo, 16-bit PCM — Godot imports it without questions.
+* The sound is warmed up for 1 s before recording, so reverberant parts and filters settle.
+* **Seamless loop**: the render is the length + min(3 s, length/4), then the tail is crossfaded into the start with
+  equal-power curves. Both ends are uncorrelated noise-like signals, so the level does not dip at the seam.
+* After the render a line shows the name, the length, the LAeq of the whole file and the peak in dBFS. A peak above
+  0 dBFS means clipping: raise the full scale of the Sound Output. For thunderstorms use 120–125 dB SPL.
+* If the particle feed is on, it goes into the render too.
 
-### Слой для TerraSoundBank
+### A layer for TerraSoundBank
 
-`TerraSoundBank` хранит правила вида «событие → слои по диапазонам силы». Чтобы собрать физический дождь вместо записей:
+`TerraSoundBank` keeps rules of the form "event → layers by ranges of its strength". To build physical rain instead of
+recordings:
 
-1. Откройте пример «Улица под дождём» или свой граф.
-2. Отрендерите петли на нескольких интенсивностях, например 2, 8, 25 и 60 мм/ч, по 30 с каждая, с флажком «петля».
-3. В доке «Звук» Terra заведите правило `rain` и разложите файлы по слоям силы события. Сила дождя в `TerraSoundscape`
-   — это `TerraRain.rain × 100 %`, а не мм/ч, поэтому границы слоёв (например 0–20, 20–50, 50–80, 80–100 %)
-   подберите под свою шкалу `TerraRain`.
+1. Open the example "Street in the rain" or your own graph.
+2. Render loops at several rates, for example 2, 8, 25 and 60 mm/h, 30 s each, with "loop" ticked.
+3. In Terra's Sound dock add a `rain` rule and put the files into layers by the strength of the event. The rain strength
+   in `TerraSoundscape` is `TerraRain.rain × 100 %`, not mm/h, so choose the layer boundaries (for example 0–20, 20–50,
+   50–80, 80–100 %) to match your `TerraRain` scale.
 
-Уровень в WAV откалиброван: 0 дБFS = полная шкала «Выхода звука» (по умолчанию 100 дБ SPL, как
-`TerraSoundHearing.full_scale_spl`). Если громкость в банке оставить 0 дБ, дождь в игре прозвучит с тем же уровнем, что
-в редакторе.
+The level in the WAV is calibrated: 0 dBFS = the full scale of the Sound Output (100 dB SPL by default, like
+`TerraSoundHearing.full_scale_spl`). With the bank's volume at 0 dB, rain in the game plays at the same level as in the
+editor.
 
-## JS-модуль
+## JS module
 
 ```js
 import { createSound, PARAMS, TRIGGERS, STATE_CHANNELS, IMPACT_CHANNELS, FULL_SCALE_DB_SPL } from './street.sound.js';
@@ -44,67 +45,69 @@ const ctx = new AudioContext({ latencyHint: 'playback' });
 const sound = await createSound(ctx, { seed: 1 });
 sound.node.connect(ctx.destination);
 
-sound.weather(terraWeather.state);   // ключи TerraWeather.state; precip_kind строкой и rh 0…1 тоже можно
-sound.state('Wet', 0.8, 0.2);        // канал состояния: величина и тренд
-sound.param('Flow', 1.4);            // узел «Параметр»
-sound.trigger('Strike');             // узел «Триггер»
-sound.impacts('particles', packed, 1 / 60); // удары кадра, растянуть на 1/60 с
-sound.impact('particles', { x: 1, y: -1.7, z: -2, speed: 7, mass: 3e-5 }); // один удар
+sound.weather(terraWeather.state);   // TerraWeather.state keys; precip_kind as a string and rh 0…1 are fine
+sound.state('Wet', 0.8, 0.2);        // a state channel: amount and trend
+sound.param('Flow', 1.4);            // a Parameter node
+sound.trigger('Strike');             // a Trigger node
+sound.impacts('particles', packed, 1 / 60); // the impacts of a frame, spread over 1/60 s
+sound.impact('particles', { x: 1, y: -1.7, z: -2, speed: 7, mass: 3e-5 }); // one impact
 sound.onMeters((m) => console.log(m.laeq, m.lzeq, m.peak, m.load));
 ```
 
-* Модуль содержит текст `dsp.js` и процессора. AudioWorklet загружается из Blob URL, один раз на `AudioContext`.
-  Несколько звуков в одном контексте работают: процессор регистрируется один раз.
-* `PARAMS` — входы программы: `{kind: 'param' | 'weather' | 'state' | 'trend', name, index, default, min, max, unit}`.
-  Неизвестные имена молча пропускаются.
-* Выход — стерео, цифровой уровень откалиброван по `FULL_SCALE_DB_SPL`.
+* The module carries the text of `dsp.js` and of the processor. The AudioWorklet is loaded from a Blob URL once per
+  `AudioContext`. Several sounds in one context work: the processor is registered once.
+* `PARAMS` lists the program's inputs: `{kind: 'param' | 'weather' | 'state' | 'trend', name, index, default, min, max,
+  unit}`. Unknown names are silently ignored.
+* The output is stereo; the digital level is calibrated by `FULL_SCALE_DB_SPL`.
 
-### Формат удара
+### Impact format
 
-8 чисел на удар, относительно **слушателя**: y вверх, x вправо, −z вперёд, метры.
+8 numbers per impact relative to the **listener**: y up, x to the right, −z ahead, metres.
 
-| # | Поле | Единицы |
+| # | Field | Units |
 |---|---|---|
-| 0 | x | м |
-| 1 | y — высота точки удара над ухом (земля обычно −1,7) | м |
-| 2 | z | м |
-| 3 | скорость в поверхность (нормальная) | м/с |
-| 4 | масса | кг |
-| 5 | размер тела | м |
-| 6 | жидкость (1) или твёрдое тело (0) | |
-| 7 | коэффициент восстановления | 0…1 |
+| 0 | x | m |
+| 1 | y — height of the hit above the ear (the ground is usually −1.7) | m |
+| 2 | z | m |
+| 3 | speed into the surface (normal) | m/s |
+| 4 | mass | kg |
+| 5 | size of the body | m |
+| 6 | liquid (1) or solid (0) | |
+| 7 | restitution | 0…1 |
 
-Пакет `impacts(channel, data, span)` растягивается на `span` секунд, чтобы 100 ударов одного кадра не слились в
-щелчок. Канал должен совпадать с настройкой «Канал» узла «Удары частиц».
+A batch `impacts(channel, data, span)` is spread over `span` seconds, so 100 hits of one frame do not merge into a
+click. The channel must match the "Channel" setting of the Particle Impacts node.
 
-## Система частиц
+## Particle system
 
-В `particles-sytem` есть всё для работы со звуком:
+`particles-sytem` has everything needed for sound (its interface is in Russian; English names are in brackets):
 
-* **🔊 Звук…** в шапке загружает `*.sound.js`. `AudioContext` создаётся по нажатию кнопки, слушатель — камера.
-* Блок **«Звук удара»** (категория «Обновление»; ставится в «При столкновении») передаёт удар: положение, скорость в
-  поверхность, массу (кг; по умолчанию 3·10⁻⁵ — капля около 3,9 мм), размер (0 — шар воды или камня этой массы),
-  жидкость, упругость и вероятность.
-* Скорость удара берётся из атрибута частицы `vimp`. Столкновение записывает его **до отскока**, потому что после отскока
-  при `bounce = 0` нормальная скорость уже равна нулю.
-* `World.soundImpact` переводит положение в систему слушателя (поворот по yaw камеры) и копит удары за шаг. В конце шага
-  отправляет пакет на интервал шага.
-* В пресетах «Дождь» и «Дождь над водой» блок уже стоит.
+* **🔊 Звук…** (Sound…) in the header loads a `*.sound.js`. The `AudioContext` is created on the button click; the listener is
+  the camera.
+* The **Звук удара** block (Impact sound; category «Обновление», Update; put it in «При столкновении», On collision) sends the hit: position, speed into the
+  surface, mass (kg; 3·10⁻⁵ by default — a drop of about 3.9 mm), size (0 — a sphere of water or stone of that mass),
+  liquid, restitution and a chance.
+* The impact speed is taken from the particle attribute `vimp`. The collision writes it **before the bounce**, because
+  after the bounce with `bounce = 0` the normal speed is already zero.
+* `World.soundImpact` turns the position into the listener's frame (rotation by the camera's yaw) and collects the hits
+  of a step. At the end of the step it sends the batch over the step interval.
+* The presets «Дождь» (Rain) and «Дождь над водой» (Rain over water) already have the block.
 
-Порядок работы: в редакторе звука откройте пример «Удары частиц о поверхность», выберите материал и состояния, нажмите
-**JS-модуль**. В редакторе частиц откройте пресет дождя и загрузите файл через **🔊 Звук…**.
+Workflow: in the sound editor open the example "Particle impacts on a surface", choose the material and the states,
+press **JS module**. In the particle editor open a rain preset and load the file with **🔊 Звук…**.
 
 ## Godot / Terra
 
-Сейчас в движок звук попадает **через WAV-петли** (`TerraSoundBank` → `TerraSoundscape`). Живой синтез в игре — следующий
-шаг. Что для него есть:
+For now sound reaches the engine **through WAV loops** (`TerraSoundBank` → `TerraSoundscape`). Live synthesis in the
+game is the next step. What is ready for it:
 
-* Компилятор выдаёт простой код: объекты, вызовы `tick`, массивы `P` / `M` / `T`. Тот же вывод можно генерировать для
-  C++.
-* В цикле сэмплов `dsp.js` не выделяет память (кроме сборки грома по удару): там только классы с полями и
-  `Float64Array`. Его можно переписать на C++
-  один к одному, например в `terracore` как свой `AudioStream` / `AudioStreamPlayback`.
-* Каналы и ключи совпадают с `TerraWeather.state`, состояниями рельефа и материалов. Связь — те же вызовы `weather`,
-  `state`, `impacts`.
-* Пространство (реверберация AU3 и свёртка AU4 в `TerraSoundEnv`, пути и рельеф в `TerraSoundPaths`) редактор не
-  повторяет: в игре это работа движка. Звук из редактора — «сухой» звук у слушателя с воздухом и задержками.
+* The compiler emits simple code: objects, `tick` calls, the arrays `P` / `M` / `T`. The same output can be generated
+  for C++.
+* Inside the sample loop `dsp.js` allocates no memory (except when composing a thunder strike): it is classes with
+  fields and `Float64Array`. It can be rewritten in C++ one to one, for example in `terracore` as a custom
+  `AudioStream` / `AudioStreamPlayback`.
+* Channels and keys match `TerraWeather.state` and the states of the terrain and materials. The link is the same calls:
+  `weather`, `state`, `impacts`.
+* The editor does not reproduce the space (AU3 reverb and AU4 convolution in `TerraSoundEnv`, paths and terrain in
+  `TerraSoundPaths`): in the game that is the engine's job. Sound from the editor is the "dry" sound at the listener,
+  with air and delays.

@@ -1,498 +1,500 @@
-# Справочник узлов
+# Node reference
 
-[← Документация](README.md)
+[← Documentation](README.md)
 
-Справочник собран из определений узлов (`src/nodes.ts`) и русского словаря: названия, входы и значения по умолчанию
-совпадают с кодом. Физика каждой модели описана в [physics.md](physics.md).
+This reference is generated from the node definitions (`src/nodes.ts`), so the names, inputs and defaults match the
+code. The physics of each model is described in [physics.md](physics.md). The interface is also available in Russian and
+Ukrainian (`?lang=ru`, `?lang=uk`): the node names below are the English originals.
 
-## Типы пинов и единицы
+## Pin types and units
 
-* **число** (серый пин) — значение или сигнал, вычисляется каждый сэмпл. Звуковые сигналы — давление у слушателя в
-  **паскалях**. Стерео передаётся парой пинов «Левый» и «Правый». Если пара подключена только левым, сигнал моно и
-  идёт на обе стороны.
-* **удары** (синий пин) — поток событий одного сэмпла: масса, нормальная скорость, размер тела, положение относительно
-  слушателя (x вправо, −z вперёд), высота над ухом, жидкое или твёрдое тело, упругость, вес прореживания. Удары
-  порождают источники (Дождь, Град, Капель, Листья на ветру, Удары частиц), а звуком их делают «Поверхность» и её
-  материал.
-* Единицы указаны в подписях: м, м/с, мм/ч, Гц, дБ, Па. Расстояния в метрах, время в секундах.
-* Значение входа без провода вводится прямо на узле. Настройки (выпадающие списки, имена) — в свойствах узла справа.
-* Узлы с памятью (фильтры, источники, поверхности) создают объект один раз при запуске программы, а настройки
-  обновляют с контрольной частотой — раз в 32–256 сэмплов. Поэтому дёргать их входы каждый сэмпл бесплатно.
+* **number** (grey pin) — a value or a signal, evaluated every sample. Sound signals are the pressure at the listener in
+  **pascals**. Stereo is a pair of pins, Left and Right. If only Left of a pair is connected, the signal is mono and goes
+  to both sides.
+* **impacts** (blue pin) — the events of one sample: mass, normal speed, size of the body, position relative to the
+  listener (x to the right, −z ahead), height above the ear, liquid or solid, restitution, thinning weight. Impacts come
+  from the sources (Rain, Hail, Drips, Leaves in the Wind, Particle Impacts); a Surface and its material turn them into
+  sound.
+* Units are in the labels: m, m/s, mm/h, Hz, dB, Pa. Distances in metres, time in seconds.
+* An input without a wire is typed directly on the node. Settings (drop-downs, names) are in the node's properties on the
+  right.
+* Nodes with memory (filters, sources, surfaces) create their object once when the program starts and update their
+  settings at a control rate, every 32–256 samples. Driving their inputs every sample costs nothing.
 
-## Как собирать граф
+## Building a graph
 
-Типичная цепочка:
+A typical chain:
 
 ```
-Погода ─► источник ударов (Дождь / Град / Капель / …) ─► [Разделить удары] ─► Поверхность (материал) ─► Микс ─► Выход звука
-           Канал состояния (Wet / Puddles / Frozen / Snow) ─────────────────────► входы состояния Поверхности
+Weather ─► impact source (Rain / Hail / Drips / …) ─► [Split Impacts] ─► Surface (material) ─► Mix ─► Sound Output
+           State Channel (Wet / Puddles / Frozen / Snow) ───────────────► state inputs of the Surface
 ```
 
-* Один дождь по нескольким поверхностям: «Разделить удары» с долями площади (трава 0,75 / тропинка 0,25). Каждый удар
-  уходит ровно в одну поверхность, суммарный уровень сохраняется.
-* Удары с разных высот — это разные источники. Кроны над головой — «Дождь» с «Высотой поверхности» 8–10 м и
-  «Покрытием» 0,8; просветы — второй «Дождь» с высотой 0 и покрытием 0,2.
-* «Слить удары» объединяет потоки в одну поверхность: дождь и листья на ветру по кронам, капли сквозь просветы и капель
-  на подстилку.
-* Звук на 1 м (генератор, шум) превращается в звук у слушателя узлом «Расстояние».
+* One rain on several surfaces: Split Impacts with the shares of the area (grass 0.75 / path 0.25). Each hit goes to
+  exactly one surface, so the total level is kept.
+* Hits from different heights are different sources. A canopy overhead is a Rain with Surface height 8–10 m and Cover
+  0.8; the gaps are a second Rain with height 0 and cover 0.2.
+* Merge Impacts joins streams into one surface: rain and leaves in the wind on the canopy, drops through the gaps and
+  drips on the forest floor.
+* A sound given at 1 m (an oscillator, noise) becomes a sound at the listener with the Distance node.
 
-## Ввод
+## Input
 
-### Погода `in.weather`
+### Weather `in.weather`
 
-Погода у слушателя (TerraWeather.state в игре, панель «Погода» здесь). Осадки разделены по виду.
+The weather at the listener (TerraWeather.state in a game, the Weather panel here). Precipitation is split by its kind.
 
-Выходы: Дождь, мм/ч · Снег, мм/ч · Град, мм/ч · Ветер, м/с · Порыв, м/с · Ветер с, ° · Температура, °C · Влажность, % · Давление, гПа · Молнии, /мин.
+Outputs: Rain, mm/h · Snow, mm/h · Hail, mm/h · Wind, m/s · Gust, m/s · Wind from, ° · Temperature, °C · Humidity, % · Pressure, hPa · Lightning, /min.
 
-### Канал состояния `in.state`
+### State Channel `in.state`
 
-Состояние материала (Wet, Puddles, Frozen, Snow…), 0..1, по имени — те же каналы, что в редакторе материалов (`uState_<имя>`). Задаётся в панели «Состояния» или погодой.
+A state of the material (Wet, Puddles, Frozen, Snow…), 0..1, by name — the same channels as in the material editor (`uState_<name>`). Set in the States panel, or by the weather.
 
-| Настройка | По умолчанию | Варианты |
+| Setting | Default | Options |
 |---|---|---|
-| Канал | Wet |  |
+| Channel | Wet |  |
 
-Выходы: Величина · Тренд.
+Outputs: Amount · Trend.
 
-### Параметр `in.param`
+### Parameter `in.param`
 
-Именованное значение с ползунком в панели; игра задаёт его по имени.
+A named value with a slider in the panel; a game sets it by name.
 
-| Настройка | По умолчанию | Варианты |
+| Setting | Default | Options |
 |---|---|---|
-| Имя | Amount |  |
-| По умолчанию | 1 |  |
-| Мин | 0 |  |
-| Макс | 1 |  |
-| Единица | — |  |
+| Name | Amount |  |
+| Default | 1 |  |
+| Min | 0 |  |
+| Max | 1 |  |
+| Unit | — |  |
 
-Выходы: Значение.
+Outputs: Value.
 
-### Значение `in.value`
+### Value `in.value`
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Значение | число | 1 |
+| Value | number | 1 |
 
-Выходы: Значение.
+Outputs: Value.
 
-### Триггер `in.trigger`
+### Trigger `in.trigger`
 
-Импульс: кнопка в панели (и `trigger(имя)` в игре) или случайные с частотой Rate в секунду (Пуассон).
+A pulse: the button in the panel (and `trigger(name)` in a game), or random ones at Rate per second (Poisson).
 
-| Настройка | По умолчанию | Варианты |
+| Setting | Default | Options |
 |---|---|---|
-| Имя | Strike |  |
+| Name | Strike |  |
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Частота, /с | число | 0 |
+| Rate, /s | number | 0 |
 
-Выходы: Триггер.
+Outputs: Trigger.
 
-### Время `in.time`
+### Time `in.time`
 
-Выходы: Секунды.
+Outputs: Seconds.
 
-## Удары
+## Impacts
 
-### Дождь `src.rain`
+### Rain `src.rain`
 
-Капли дождя на поверхность вокруг слушателя: размеры по Маршаллу — Палмеру для интенсивности, скорость падения (Atlas 1973), пуассоновский поток во времени и пространстве. Ближний круг — каждая капля на своём месте; дальнее кольцо — прорежено, с тем же спектром и уровнем (теорема Кэмпбелла). Высота поверхности: 0 — земля, кроны или крыша — выше.
+Raindrops on a surface around the listener: Marshall–Palmer sizes for the rate, terminal speed (Atlas 1973), Poisson in time and space. Near disc — every drop at its place; far ring — thinned, the same spectrum and level (Campbell). Surface height: 0 for the ground, the canopy or a roof above.
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Интенсивность, мм/ч | число | 8 |
-| Ближний радиус, м | число | 6 |
-| Дальний радиус, м | число | 40 |
-| Высота поверхности, м | число | 0 |
-| Высота уха, м | число | 1.7 |
-| Покрытие | число | 1 |
-| Событий на зону, /с | число | 2500 |
+| Rate, mm/h | number | 8 |
+| Near radius, m | number | 6 |
+| Far radius, m | number | 40 |
+| Surface height, m | number | 0 |
+| Ear height, m | number | 1.7 |
+| Cover | number | 1 |
+| Events per zone, /s | number | 2500 |
 
-Выходы: Удары (удары) · Капель, /(м²·с).
+Outputs: Impacts (impacts) · Drops, /(m²·s).
 
-### Град `src.hail`
+### Hail `src.hail`
 
-Градины: экспоненциальное распределение размеров (Cheng & English 1983) 5–50 мм, Λ на мм; скорость падения 8,445·D^0,553 (D в см; Knight & Heymsfield 1983); интенсивность — в водном эквиваленте.
+Hailstones: exponential sizes (Cheng & English 1983) 5–50 mm, Λ per mm; terminal speed 8.445·D^0.553 (D in cm; Knight & Heymsfield 1983); rate as water equivalent.
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Интенсивность, мм/ч | число | 10 |
-| Λ, 1/мм | число | 0.45 |
-| Ближний радиус, м | число | 6 |
-| Дальний радиус, м | число | 30 |
-| Высота поверхности, м | число | 0 |
-| Высота уха, м | число | 1.7 |
-| Покрытие | число | 1 |
-| Событий на зону, /с | число | 1500 |
+| Rate, mm/h | number | 10 |
+| Λ, 1/mm | number | 0.45 |
+| Near radius, m | number | 6 |
+| Far radius, m | number | 30 |
+| Surface height, m | number | 0 |
+| Ear height, m | number | 1.7 |
+| Cover | number | 1 |
+| Events per zone, /s | number | 1500 |
 
-Выходы: Удары (удары).
+Outputs: Impacts (impacts).
 
-### Капель `src.drips`
+### Drips `src.drips`
 
-Капли с листьев, карнизов, края крыши после дождя: один размер (3–6 мм с кончиков листьев), скорость √(2gh), не выше предельной.
+Drops falling from leaves, eaves, a roof edge after the rain: one size (3–6 mm from leaf tips), speed √(2gh) up to terminal.
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Частота, /с | число | 6 |
-| Капля, мм | число | 4.5 |
-| Высота падения, м | число | 4 |
-| Радиус, м | число | 6 |
-| Высота поверхности, м | число | 0 |
-| Высота уха, м | число | 1.7 |
+| Rate, /s | number | 6 |
+| Drop, mm | number | 4.5 |
+| Fall height, m | number | 4 |
+| Radius, m | number | 6 |
+| Surface height, m | number | 0 |
+| Ear height, m | number | 1.7 |
 
-Выходы: Удары (удары).
+Outputs: Impacts (impacts).
 
-### Удары частиц `src.particles`
+### Particle Impacts `src.particles`
 
-Удары, переданные извне по каналу: столкновения системы частиц, обломки, шаги в игре — положение относительно слушателя, скорость, масса, размер, жидкость или твёрдое тело. В редакторе их подаёт панель «Поток частиц».
+Impacts sent from outside on a channel: collisions of the particle system, debris, footsteps of a game — position relative to the listener, speed, mass, size, liquid or solid. In the editor: the Particles panel feeds it.
 
-| Настройка | По умолчанию | Варианты |
+| Setting | Default | Options |
 |---|---|---|
-| Канал | particles |  |
+| Channel | particles |  |
 
-Выходы: Удары (удары).
+Outputs: Impacts (impacts).
 
-### Листья на ветру `src.foliage`
+### Leaves in the Wind `src.foliage`
 
-Листья стучат друг о друга, трепеща (f = St·U/хорда) выше скорости начала: удары для поверхности «Листья».
+Leaves knocking together as they flutter (f = St·U/chord) above an onset speed: impacts for a Surface of leaves.
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Ветер, м/с | число | 5 |
-| Листья | число | 3000 |
-| Радиус, м | число | 12 |
-| Высота крон, м | число | 7 |
-| Высота уха, м | число | 1.7 |
-| Начало, м/с | число | 1.5 |
-| Масса листа, г | число | 0.6 |
-| Размер листа, м | число | 0.07 |
+| Wind, m/s | number | 5 |
+| Leaves | number | 3000 |
+| Radius, m | number | 12 |
+| Canopy height, m | number | 7 |
+| Ear height, m | number | 1.7 |
+| Onset, m/s | number | 1.5 |
+| Leaf mass, g | number | 0.6 |
+| Leaf size, m | number | 0.07 |
 
-Выходы: Удары (удары).
+Outputs: Impacts (impacts).
 
-### Слить удары `src.merge`
+### Merge Impacts `src.merge`
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| A | удары | — |
-| B | удары | — |
-| C | удары | — |
-| D | удары | — |
+| A | impacts | — |
+| B | impacts | — |
+| C | impacts | — |
+| D | impacts | — |
 
-Выходы: Удары (удары).
+Outputs: Impacts (impacts).
 
-### Разделить удары `src.split`
+### Split Impacts `src.split`
 
-Отправляет каждый удар на один выход по весам — какую долю земли занимает каждая поверхность (трава, дорога, лужи…).
+Sends every hit to one output by the weights — what share of the ground each surface covers (grass, a road, puddles…).
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Удары | удары | — |
-| Доля A | число | 1 |
-| Доля B | число | 1 |
-| Доля C | число | 0 |
-| Доля D | число | 0 |
+| Impacts | impacts | — |
+| Share A | number | 1 |
+| Share B | number | 1 |
+| Share C | number | 0 |
+| Share D | number | 0 |
 
-Выходы: A (удары) · B (удары) · C (удары) · D (удары).
+Outputs: A (impacts) · B (impacts) · C (impacts) · D (impacts).
 
-## Поверхности
+## Surface
 
-### Поверхность `srf.surface`
+### Surface `srf.surface`
 
-Превращает удары в звук по материалу и его состоянию: шум контакта, излучение пластины и её резонансные моды (тонкие конструкции), пузырьки (вода), брызги плёнки (мокро), постукивания (гравий, подстилка). Вода, Лёд и Снег — доли площади: удар туда звучит как лужа, лёд, снег.
+Turns impacts into sound by the material and its state: contact noise, plate radiation and resonant modes (thin structures), bubbles (water), film splash (wet), knocks (gravel, litter). Water, Ice and Snow are shares of the area: a hit there sounds as a puddle, ice, snow.
 
-| Настройка | По умолчанию | Варианты |
+| Setting | Default | Options |
 |---|---|---|
-| Материал | Асфальт | Асфальт, Камень, Бетон, Грунт, Грязь, Трава, Песок, Гравий, Лесная подстилка, Снег, Лёд, Листья, Металл (кровля), Автомобиль, Дерево, Стекло, Палатка, Вода |
+| Material | Asphalt | Asphalt, Stone, Concrete, Soil, Mud, Grass, Sand, Gravel, Litter, Snow, Ice, Leaves, Metal, Car, Wood, Glass, Tent, Water |
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Удары | удары | — |
-| Мокрость | число | 0 |
-| Вода (лужи) | число | 0 |
-| Лёд | число | 0 |
-| Снежный покров | число | 0 |
-| Усиление, дБ | число | 0 |
+| Impacts | impacts | — |
+| Wetness | number | 0 |
+| Water (puddles) | number | 0 |
+| Ice | number | 0 |
+| Snow cover | number | 0 |
+| Gain, dB | number | 0 |
 
-Выходы: Левый · Правый.
+Outputs: Left · Right.
 
-### Пузырьки `srf.bubbles`
+### Bubbles `srf.bubbles`
 
-Текущая вода — ручей, водопад, прибой: пузырьки Миннарта (van den Doel 2005) со степенным распределением радиусов (Deane & Stokes 2002).
+Running water — a brook, a waterfall, surf: Minnaert bubbles (van den Doel 2005) with a power-law radius distribution (Deane & Stokes 2002).
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Частота, /с | число | 400 |
-| Мин. радиус, мм | число | 0.3 |
-| Макс. радиус, мм | число | 6 |
-| Экспонента | число | 1.5 |
-| Амплитуда колебаний | число | 0.02 |
-| Расстояние, м | число | 4 |
-| Ширина | число | 0.6 |
+| Rate, /s | number | 400 |
+| Min radius, mm | number | 0.3 |
+| Max radius, mm | number | 6 |
+| Exponent | number | 1.5 |
+| Excursion | number | 0.02 |
+| Distance, m | number | 4 |
+| Width | number | 0.6 |
 
-Выходы: Левый · Правый.
+Outputs: Left · Right.
 
-## Ветер
+## Wind
 
-### Ветер `wind.gusts`
+### Wind `wind.gusts`
 
-Ветер на высоте по ветру на 10 м: логарифмический профиль с шероховатостью, турбулентность (Орнштейн — Уленбек, масштаб времени L/U), интенсивность — из коэффициента порывистости (G = 1 + 3,5·I) или 1/ln(z/z₀).
+Wind at a height from the 10 m wind: log profile with the roughness, turbulence (Ornstein–Uhlenbeck, time scale L/U) whose intensity comes from the gust factor (G = 1 + 3.5·I) or 1/ln(z/z₀).
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Ветер на 10 м, м/с | число | 5 |
-| Порыв, м/с | число | 0 |
-| Высота, м | число | 2 |
-| Шероховатость z₀, м | число | 0.05 |
-| Масштаб длины, м | число | 100 |
+| Wind at 10 m, m/s | number | 5 |
+| Gust, m/s | number | 0 |
+| Height, m | number | 2 |
+| Roughness z₀, m | number | 0.05 |
+| Length scale, m | number | 100 |
 
-Выходы: Скорость, м/с · Среднее, м/с · Турбулентность.
+Outputs: Speed, m/s · Mean, m/s · Turbulence.
 
-### Эоловы тоны `wind.aeolian`
+### Aeolian Tones `wind.aeolian`
 
-Веточки, ветки, провода поют на ветру: срыв вихрей на St·U/d, уровень диполя по Кёрлу (St·ρ·U³·C_L′·l_c / 4cr), много некогерентных элементов.
+Twigs, branches, wires singing in the wind: vortex shedding at St·U/d, dipole level by Curle (St·ρ·U³·C_L′·l_c / 4cr), many incoherent elements.
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Ветер, м/с | число | 6 |
-| Элементов | число | 2000 |
-| Диаметр мин, мм | число | 2 |
-| Диаметр макс, мм | число | 25 |
-| Длина элемента, м | число | 0.4 |
-| Расстояние мин, м | число | 3 |
-| Расстояние макс, м | число | 30 |
-| Струхаль | число | 0.2 |
-| Коэфф. подъёмной силы | число | 0.4 |
+| Wind, m/s | number | 6 |
+| Elements | number | 2000 |
+| Diameter min, mm | number | 2 |
+| Diameter max, mm | number | 25 |
+| Element length, m | number | 0.4 |
+| Distance min, m | number | 3 |
+| Distance max, m | number | 30 |
+| Strouhal | number | 0.2 |
+| Lift coefficient | number | 0.4 |
 
-Выходы: Левый · Правый.
+Outputs: Left · Right.
 
-### Ветер у уха `wind.ear`
+### Wind at the Ear `wind.ear`
 
-Турбулентное давление на голове (не излучённый звук): C·ρ·I·U², вихри крупнее головы и наклон −5/3 выше.
+Turbulent pressure on the head (not radiated sound): C·ρ·I·U², eddies larger than the head and the −5/3 slope above.
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Ветер, м/с | число | 5 |
-| Турбулентность | число | 0.2 |
-| Коэффициент | число | 0.02 |
-| Укрытие | число | 0 |
+| Wind, m/s | number | 5 |
+| Turbulence | number | 0.2 |
+| Coefficient | number | 0.02 |
+| Shelter | number | 0 |
 
-Выходы: Левый · Правый.
+Outputs: Left · Right.
 
-### Свист полости `wind.whistle`
+### Cavity Whistle `wind.whistle`
 
-Бутылка, щель в раме, дупло: резонанс Гельмгольца, возбуждаемый, когда срыв над отверстием (St·U/w) захватывает его.
+A bottle, a gap in a frame, a hollow branch: Helmholtz resonance excited when the shedding over the opening (St·U/w) locks in.
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Ветер, м/с | число | 8 |
-| Ширина отверстия, см | число | 2 |
-| Площадь горла, см² | число | 3 |
-| Объём, л | число | 0.7 |
-| Длина горла, см | число | 3 |
-| Уровень | число | 0.002 |
-| Расстояние, м | число | 2 |
+| Wind, m/s | number | 8 |
+| Opening width, cm | number | 2 |
+| Neck area, cm² | number | 3 |
+| Volume, L | number | 0.7 |
+| Neck length, cm | number | 3 |
+| Level | number | 0.002 |
+| Distance, m | number | 2 |
 
-Выходы: Сигнал.
+Outputs: Signal.
 
-## Гром
+## Thunder
 
-### Молния `thd.lightning`
+### Lightning `thd.lightning`
 
-Гром удара: N-волны извилистого канала (Ribner & Roy 1982; Few 1986), поглощение воздуха, тень рефракции, повторные удары; текстура раската и треск — как в TerraSoundThunder. Частота — ударов в минуту (из погоды), Триггер — один удар сейчас.
+Thunder of a strike: N-waves of a tortuous channel (Ribner & Roy 1982; Few 1986), air absorption, refraction shadow, return strokes; roll texture and clap as in TerraSoundThunder. Rate: strikes per minute (the weather), Trigger: one now.
 
-| Настройка | По умолчанию | Варианты |
+| Setting | Default | Options |
 |---|---|---|
-| Текстура раската | true |  |
+| Roll texture | true |  |
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Триггер | число | 0 |
-| Частота, /мин | число | 0 |
-| Расстояние, м | число | 2500 |
-| Разброс | число | 0.8 |
-| Пеленг, ° | число | 30 |
-| Верх канала, м | число | 3000 |
-| Энергия, Дж/м | число | 1000000 |
-| Извилистость, ° | число | 16 |
-| Отрезок, м | число | 3 |
-| Треск, дБ | число | 11 |
+| Trigger | number | 0 |
+| Rate, /min | number | 0 |
+| Distance, m | number | 2500 |
+| Spread | number | 0.8 |
+| Bearing, ° | number | 30 |
+| Channel top, m | number | 3000 |
+| Energy, J/m | number | 1000000 |
+| Tortuosity, ° | number | 16 |
+| Segment, m | number | 3 |
+| Clap, dB | number | 11 |
 
-Выходы: Левый · Правый.
+Outputs: Left · Right.
 
-## Сигнал
+## Signal
 
-### Математика `sig.math`
+### Math `sig.math`
 
-| Настройка | По умолчанию | Варианты |
+| Setting | Default | Options |
 |---|---|---|
-| Операция | Умножить | Сложить, Вычесть, Умножить, Разделить, Степень, Минимум, Максимум, Меньше, Больше, Модуль, Квадратный корень, Экспонента, Log10, Синус, Ограничить 0..1, дБ → множитель |
+| Operation | Multiply | Add, Subtract, Multiply, Divide, Power, Minimum, Maximum, Less Than, Greater Than, Absolute, Square Root, Exponent, Log10, Sine, Clamp 0..1, dB → Gain |
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| A | число | 0 |
-| B | число | 1 |
+| A | number | 0 |
+| B | number | 1 |
 
-Выходы: Значение.
+Outputs: Value.
 
-### Перевод диапазона `sig.maprange`
+### Map Range `sig.maprange`
 
-| Настройка | По умолчанию | Варианты |
+| Setting | Default | Options |
 |---|---|---|
-| Ограничить | true |  |
+| Clamp | true |  |
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Значение | число | 0 |
-| Из мин | число | 0 |
-| Из макс | число | 1 |
-| В мин | число | 0 |
-| В макс | число | 1 |
+| Value | number | 0 |
+| From Min | number | 0 |
+| From Max | number | 1 |
+| To Min | number | 0 |
+| To Max | number | 1 |
 
-Выходы: Значение.
+Outputs: Value.
 
-### Сглаживание `sig.smooth`
+### Smooth `sig.smooth`
 
-Следует за входом с постоянной времени (один полюс): без щелчков при скачке значения.
+Follows the input with a time constant (one pole): no clicks when a value jumps.
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Значение | число | 0 |
-| Время, с | число | 0.5 |
+| Value | number | 0 |
+| Time, s | number | 0.5 |
 
-Выходы: Значение.
+Outputs: Value.
 
-### Шум `sig.noise`
+### Noise `sig.noise`
 
-| Настройка | По умолчанию | Варианты |
+| Setting | Default | Options |
 |---|---|---|
-| Цвет | Белый | Белый, Розовый, Коричневый |
+| Colour | White | White, Pink, Brown |
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Амплитуда, Па | число | 0.02 |
+| Amplitude, Pa | number | 0.02 |
 
-Выходы: Сигнал.
+Outputs: Signal.
 
-### Генератор `sig.osc`
+### Oscillator `sig.osc`
 
-| Настройка | По умолчанию | Варианты |
+| Setting | Default | Options |
 |---|---|---|
-| Форма | Синус | Синус, Пила, Меандр, Треугольник |
+| Shape | Sine | Sine, Saw, Square, Triangle |
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Частота, Гц | число | 440 |
-| Амплитуда, Па | число | 0.02 |
+| Frequency, Hz | number | 440 |
+| Amplitude, Pa | number | 0.02 |
 
-Выходы: Сигнал.
+Outputs: Signal.
 
-### Случайное `sig.random`
+### Random `sig.random`
 
-Случайное значение между Min и Max, новое Rate раз в секунду (Плавно — сглаженные шаги).
+A random value between Min and Max, new one Rate times a second (Glide: smooth steps).
 
-| Настройка | По умолчанию | Варианты |
+| Setting | Default | Options |
 |---|---|---|
-| Плавно | true |  |
+| Glide | true |  |
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Частота, /с | число | 0.5 |
-| Мин | число | 0 |
-| Макс | число | 1 |
+| Rate, /s | number | 0.5 |
+| Min | number | 0 |
+| Max | number | 1 |
 
-Выходы: Значение.
+Outputs: Value.
 
-### Фильтр `sig.filter`
+### Filter `sig.filter`
 
-| Настройка | По умолчанию | Варианты |
+| Setting | Default | Options |
 |---|---|---|
-| Тип | ФНЧ | ФНЧ, ФВЧ, Полосовой, Режекторный, Колокол, НЧ-полка, ВЧ-полка |
+| Type | Lowpass | Lowpass, Highpass, Bandpass, Notch, Peak, Lowshelf, Highshelf |
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Сигнал | число | 0 |
-| Частота, Гц | число | 1000 |
-| Q | число | 0.707 |
-| Усиление, дБ | число | 0 |
+| Signal | number | 0 |
+| Frequency, Hz | number | 1000 |
+| Q | number | 0.707 |
+| Gain, dB | number | 0 |
 
-Выходы: Сигнал.
+Outputs: Signal.
 
-### Задержка `sig.delay`
+### Delay `sig.delay`
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Сигнал | число | 0 |
-| Время, с | число | 0.25 |
-| Обратная связь | число | 0 |
+| Signal | number | 0 |
+| Time, s | number | 0.25 |
+| Feedback | number | 0 |
 
-Выходы: Сигнал.
+Outputs: Signal.
 
-### Усиление (стерео) `sig.gain`
+### Stereo Gain `sig.gain`
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Левый | число | 0 |
-| Правый | число | 0 |
-| Усиление, дБ | число | 0 |
+| Left | number | 0 |
+| Right | number | 0 |
+| Gain, dB | number | 0 |
 
-Выходы: Левый · Правый.
+Outputs: Left · Right.
 
-### Микс `sig.mix`
+### Mix `sig.mix`
 
-Сумма до четырёх стереопар (пара только с левым входом — моно: на обе стороны).
+Sum of up to four stereo pairs (a pair with only Left connected is mono: both sides).
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| A левый | число | 0 |
-| A правый | число | 0 |
-| B левый | число | 0 |
-| B правый | число | 0 |
-| C левый | число | 0 |
-| C правый | число | 0 |
-| D левый | число | 0 |
-| D правый | число | 0 |
+| A Left | number | 0 |
+| A Right | number | 0 |
+| B Left | number | 0 |
+| B Right | number | 0 |
+| C Left | number | 0 |
+| C Right | number | 0 |
+| D Left | number | 0 |
+| D Right | number | 0 |
 
-Выходы: Левый · Правый.
+Outputs: Left · Right.
 
-### Панорама `sig.pan`
+### Pan `sig.pan`
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Сигнал | число | 0 |
-| Азимут, ° | число | 0 |
+| Signal | number | 0 |
+| Azimuth, ° | number | 0 |
 
-Выходы: Левый · Правый.
+Outputs: Left · Right.
 
-### Расстояние `sig.distance`
+### Distance `sig.distance`
 
-Источник, заданный на 1 м, на расстоянии: 1/r, воздух на пути (ISO 9613-1 по погоде), задержка распространения, направление.
+A source given at 1 m heard at a distance: 1/r, the air on the path (ISO 9613-1 for the weather), the travel delay, the direction.
 
-| Настройка | По умолчанию | Варианты |
+| Setting | Default | Options |
 |---|---|---|
-| Задержка распространения | false |  |
+| Travel delay | false |  |
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Сигнал на 1 м, Па | число | 0 |
-| Расстояние, м | число | 10 |
-| Азимут, ° | число | 0 |
+| Signal at 1 m, Pa | number | 0 |
+| Distance, m | number | 10 |
+| Azimuth, ° | number | 0 |
 
-Выходы: Левый · Правый.
+Outputs: Left · Right.
 
-## Вывод
+## Output
 
-### Выход звука `out.sound`
+### Sound Output `out.sound`
 
-Давление у слушателя, Па. Полная шкала — уровень, который равен 0 дБFS (TerraSoundHearing.full_scale_spl, по умолчанию 100 дБ SPL).
+Pressure at the listener, Pa. Full scale: the level that is 0 dBFS (TerraSoundHearing.full_scale_spl, 100 dB SPL by default).
 
-| Настройка | По умолчанию | Варианты |
+| Setting | Default | Options |
 |---|---|---|
-| Полная шкала, дБ SPL | 100 |  |
+| Full scale, dB SPL | 100 |  |
 
-| Вход | Тип | По умолчанию |
+| Input | Type | Default |
 |---|---|---|
-| Левый | число | 0 |
-| Правый | число | 0 |
+| Left | number | 0 |
+| Right | number | 0 |
 

@@ -1,63 +1,64 @@
-# Устройство и разработка
+# Architecture and development
 
-[← Документация](README.md)
+[← Documentation](README.md)
 
-## Файлы
+## Files
 
 ```
 src/
-  main.ts                язык, тема, запуск App
+  main.ts                language, theme, starts the App
   types.ts               JsContext, SoundNodeDef, CompileResult, ParamInfo, MeterInfo
-  nodes.ts               все узлы: определения blueprintsjs + обработчики js(c)
-  compiler.ts            граф → текст программы
-  examples.ts            примеры (createBlueprint) и их погода и состояния
-  weather.ts             ключи погоды, сценарии, правила «От погоды»
-  states.ts              каналы состояний (как в редакторе материалов) + цель от погоды
-  export-module.ts       автономный *.sound.js
+  nodes.ts               all nodes: blueprintsjs definitions + js(c) handlers
+  compiler.ts            graph → program text
+  examples.ts            examples (createBlueprint) with their weather and states
+  weather.ts             weather keys, scenarios, "From weather" rules
+  states.ts              state channels (as in the material editor) + targets from the weather
+  export-module.ts       standalone *.sound.js
   runtime/
-    dsp.js               физика и DSP — один файл без импортов
-    worklet.js           AudioWorkletProcessor (подклеивается к тексту dsp.js)
-    program.ts           программа в основном потоке: офлайн-рендер, петля, WAV
+    dsp.js               physics and DSP — one file without imports
+    worklet.js           AudioWorkletProcessor (appended to the text of dsp.js)
+    program.ts           the program on the main thread: offline render, loop, WAV
   app/
-    app.ts               состояние приложения, проекты, компиляция, прослушивание, экспорт
-    audio.ts             AudioContext, загрузка ворклета из Blob, анализ спектра (БПФ)
-    panel.ts             панель: погода, состояния, параметры, поток частиц, уровни
-    stage.ts             карта ударов и спектр
-    feed.ts              тестовый поток частиц
+    app.ts               application state, projects, compilation, listening, exports
+    audio.ts             AudioContext, worklet from a Blob, spectrum analysis (FFT)
+    panel.ts             panel: weather, states, parameters, particle feed, levels
+    stage.ts             hit map and spectrum
+    feed.ts              test particle feed
     toolbar.ts, tabs.ts, wav-dialog.ts, dialog.ts, log.ts, splitter.ts, projects.ts, settings.ts, bundle.ts, dom.ts
   i18n/                  en / ru / uk: app.*, diag.*, warn.*, node.*, desc.*, label.*, cat.*, meter.*, title.*
-  theme/                 тёмная, светлая, системная — общая с редактором материалов
-test/unit/               физика, компилятор, примеры, экспорт, словари
+  theme/                 dark, light, system — shared with the material editor
+test/unit/               physics, compiler, examples, export, dictionaries
 ```
 
-## Конвейер
+## Pipeline
 
 ```
-blueprint (JSON) ──compile()──► текст: function (H, sr, seed) { …; return { process, P, M, T, EXT, viz, meter } }
+blueprint (JSON) ──compile()──► text: function (H, sr, seed) { …; return { process, P, M, T, EXT, viz, meter } }
                                    │
             ┌──────────────────────┼────────────────────────┐
-     AudioWorklet (редактор)   program.ts (WAV, тесты)   *.sound.js (частицы, веб)
-            └─────── H = dsp.js — тот же файл во всех трёх ─┘
+     AudioWorklet (editor)   program.ts (WAV, tests)   *.sound.js (particles, web)
+            └────── H = dsp.js — the same file in all three ─┘
 ```
 
-* **Компилятор** обходит граф от «Выхода звука» в глубину. Каждый узел выдаётся один раз (общий подграф не считается
-  дважды), циклы разрываются с предупреждением. Узел возвращает выражения JS для своих выходов. Если на выход смотрит
-  больше одного провода, выражение сохраняется в `const`. Объекты (`c.obj`) создаются при запуске программы, строки
-  (`c.line`) выполняются каждый сэмпл в порядке зависимостей.
-* **Входы программы** — массив `P`. В него попадают погода (температура, влажность и давление всегда, потому что от них
-  считается воздух), каналы состояний (величина и тренд), параметры. `T` — триггеры, их сбрасывает первый сэмпл блока.
-  `M` — счётчики для панели, пишутся на последнем сэмпле блока. `EXT` — очереди внешних ударов по каналам.
-* **Выход** — давление L/R в паскалях. Оно проходит через шумомер (`H.Meter`: LZeq, LAeq с A-коррекцией по IEC 61672,
-  пик) и делится на давление полной шкалы.
-* **Ворклет** принимает сообщения `program`, `set`, `trigger`, `impacts`, `stop`. Новая программа плавно сменяет старую
-  (кроссфейд около 43 мс), поэтому правка графа не щёлкает. Каждые 50 мс ворклет отправляет `meters`: уровни, счётчики,
-  новые удары для карты (выборка — не больше примерно 400 в секунду) и нагрузку.
-* **Офлайн-рендер** (`program.ts`) создаёт ту же программу через `new Function` и гоняет её блоками по 128 сэмплов.
-  Для экспорта WAV это делается частями по 0,5 с, чтобы страница не замирала.
+* **The compiler** walks the graph depth-first from the Sound Output. Every node is emitted once (a shared sub-graph is
+  not computed twice); loops are broken with a warning. A node returns JS expressions for its outputs. When more than
+  one wire reads an output, the expression is kept in a `const`. Objects (`c.obj`) are created when the program starts;
+  lines (`c.line`) run every sample in dependency order.
+* **Program inputs** are the array `P`: the weather (temperature, humidity and pressure always, since the air depends on
+  them), state channels (amount and trend) and parameters. `T` holds the triggers, cleared by the first sample of a
+  block. `M` holds the panel's meters, written on the last sample of a block. `EXT` holds the queues of outside impacts
+  by channel.
+* **The output** is the L/R pressure in pascals. It passes the sound level meter (`H.Meter`: LZeq, LAeq with A-weighting
+  by IEC 61672, peak) and is divided by the full-scale pressure.
+* **The worklet** takes the messages `program`, `set`, `trigger`, `impacts`, `stop`. A new program fades in over the old
+  one (a crossfade of about 43 ms), so editing the graph does not click. Every 50 ms the worklet posts `meters`: levels,
+  meters, new hits for the map (a sample of about 400 per second at most) and the load.
+* **The offline renderer** (`program.ts`) builds the same program with `new Function` and runs it in blocks of 128
+  samples. The WAV export does it in slices of 0.5 s so the page stays responsive.
 
-## Как написать свой узел
+## Writing a node
 
-Узел — это определение `defineNode` и обработчик `js(c)`:
+A node is a `defineNode` definition with a `js(c)` handler:
 
 ```ts
 // src/nodes.ts
@@ -71,57 +72,57 @@ const tremoloNode = def({
     outputs: [on('Signal', 'Signal')],
   },
   js(c) {
-    const osc = c.obj('trem', 'new H.Osc(sr)');                       // создаётся один раз
+    const osc = c.obj('trem', 'new H.Osc(sr)');                       // made once
     const m = c.tmp('m');
-    c.line(`const ${m} = 1 - (${c.in('Depth')}) * (0.5 + 0.5 * ${osc}.tick(0, ${c.in('Rate')}));`); // каждый сэмпл
+    c.line(`const ${m} = 1 - (${c.in('Depth')}) * (0.5 + 0.5 * ${osc}.tick(0, ${c.in('Rate')}));`); // every sample
     return { Signal: `(${c.in('Signal')}) * ${m}` };
   },
 });
-// …и добавить в NODES
+// …and add it to NODES
 ```
 
-Дальше нужно:
+Then:
 
-1. добавить в `ru.json` и `uk.json` ключи `node.sig.tremolo`, `desc.sig.tremolo` и `label.*` новых подписей. Тест
-   словарей проверяет `node.*` для всех узлов;
-2. если нужна новая физика, написать класс в `dsp.js` и вернуть его из `H`. Правила: без импортов, без выделения памяти в
-   `tick`, а настройки, которые дорого пересчитывать, кэшировать по ключу (как `Biquad.set`, `Surface.set`) или
-   пересчитывать раз в N сэмплов (`if ((i & 63) === 0) …`).
+1. add `node.sig.tremolo`, `desc.sig.tremolo` and `label.*` for the new labels to `ru.json` and `uk.json`. The dictionary
+   test checks `node.*` for every node;
+2. if new physics is needed, write a class in `dsp.js` and return it from `H`. Rules: no imports, no memory allocation in
+   `tick`, and settings that are expensive to recompute are cached by key (like `Biquad.set`, `Surface.set`) or
+   recomputed every N samples (`if ((i & 63) === 0) …`).
 
-Что умеет `JsContext` (`src/types.ts`):
+What `JsContext` offers (`src/types.ts`):
 
-| Метод | Что делает |
+| Method | What it does |
 |---|---|
-| `in(pin)` | Выражение входа: источник провода или литерал с узла (число, `true`). Для ударов — объект потока или `H.NONE`. |
-| `linked(pin)`, `used(pin)` | Подключён ли вход; читает ли кто-то выход. |
-| `prop(id)` | Настройка узла или значение по умолчанию. |
-| `obj(hint, ctor)` | Объект, создаваемый при запуске; в `ctor` доступны `sr`, `rng`, `air`, `viz`, `H`. |
-| `state(hint, init)`, `tmp(hint)` | Переменная между сэмплами; свежее локальное имя. |
-| `line(code)` | Оператор, который выполняется каждый сэмпл до выходов узла. |
-| `param(name, def, min, max, unit)` | Параметр панели и игры. |
-| `weather(key)` | Значение погоды по ключу `WEATHER`. |
-| `channel(name)` | Канал состояния: `{ amount, trend }`. |
-| `trigger(name)` | Импульс: 1 на один сэмпл. |
-| `meter(label, expr, unit)` | Счётчик для раздела «Уровни» (подпись переводится через `meter.<label>`). |
-| `ext(channel)` | Очередь внешних ударов (`H.External`). |
-| `warn(code, params)` | Предупреждение на узле (коды — `NodeWarningCode`, тексты — `warn.*`). |
+| `in(pin)` | Expression of an input: the wire's source or the literal on the node (a number, `true`). For impacts — the stream object or `H.NONE`. |
+| `linked(pin)`, `used(pin)` | Whether an input is connected; whether anything reads an output. |
+| `prop(id)` | A node setting or its default. |
+| `obj(hint, ctor)` | An object made when the program starts; `ctor` can use `sr`, `rng`, `air`, `viz`, `H`. |
+| `state(hint, init)`, `tmp(hint)` | A variable kept between samples; a fresh local name. |
+| `line(code)` | A statement run every sample before the node's outputs. |
+| `param(name, def, min, max, unit)` | A parameter of the panel and the game. |
+| `weather(key)` | A weather value by a `WEATHER` key. |
+| `channel(name)` | A state channel: `{ amount, trend }`. |
+| `trigger(name)` | A pulse: 1 for one sample. |
+| `meter(label, expr, unit)` | A meter for the Levels section (the label is translated through `meter.<label>`). |
+| `ext(channel)` | A queue of outside impacts (`H.External`). |
+| `warn(code, params)` | A warning on the node (codes — `NodeWarningCode`, texts — `warn.*`). |
 
-Удары между узлами — объект `H.Impacts`: поля-массивы `m, v, D, x, z, dh, e, liq, tau, w, kind` и счётчик `n` за текущий
-сэмпл. Источник обнуляет `n` в начале своего `tick` и добавляет события через `push`. Потребитель читает `0…n−1` в том
-же сэмпле.
+Impacts between nodes are an `H.Impacts` object: array fields `m, v, D, x, z, dh, e, liq, tau, w, kind` and the count `n`
+for the current sample. A source resets `n` at the start of its `tick` and adds events with `push`. A consumer reads
+`0…n−1` in the same sample.
 
-## Проверки
+## Checks
 
 ```bash
-npm run typecheck    # tsc --noEmit (strict; dsp.js — через allowJs)
-npm run lint         # ESLint; в src/app текст интерфейса литералом — ошибка, только через tr()
+npm run typecheck    # tsc --noEmit (strict; dsp.js through allowJs)
+npm run lint         # ESLint; in src/app interface text as a literal is an error — only through tr()
 npm test             # vitest (Node)
 npm run build        # tsc + vite build → dist/
 ```
 
-| Тест | Что проверяет |
+| Test | What it checks |
 |---|---|
-| `physics.test.ts` | ISO 9613-1 против таблицы стандарта; кинетическую энергию капель против эмпирической; калибровку дождя по асфальту (52–58 дБ(A)); рост уровня с интенсивностью; поглощение снегом; частоту Миннарта; гром на 1,5 км: время прихода r/c и уровень. |
-| `compiler.test.ts` | Диагностику (нет выхода, плохой литерал); калибровку выхода (синус 0,2 Па → 77 дБ SPL, пик 0,141 цифры); регистрацию погоды, каналов, триггеров, внешних ударов; полноту словарей. |
-| `examples.test.ts` | Все примеры компилируются без ошибок и считаются быстрее реального времени; в консоль печатаются уровни. |
-| `export.test.ts` | Текст ворклета разбирается; `*.sound.js` импортируется как модуль и перечисляет входы; заголовок WAV и длина петли. |
+| `physics.test.ts` | ISO 9613-1 against the standard's table; the kinetic energy of the drops against the empirical one; calibration of rain on asphalt (52–58 dB(A)); level growing with the rate; absorption by snow; the Minnaert frequency; thunder at 1.5 km: arrival time r/c and level. |
+| `compiler.test.ts` | Diagnostics (no output, bad literal); output calibration (a 0.2 Pa sine → 77 dB SPL, digital peak 0.141); registration of weather, channels, triggers and outside impacts; complete dictionaries. |
+| `examples.test.ts` | Every example compiles without errors and runs faster than real time; the levels are printed to the console. |
+| `export.test.ts` | The worklet text parses; `*.sound.js` imports as a module and lists its inputs; WAV header and loop length. |

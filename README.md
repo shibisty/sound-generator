@@ -1,169 +1,168 @@
-# Sound Blueprints — физические звуки природы на графах
+# Sound Blueprints — physical sounds of nature from node graphs
 
-Редактор звука на узлах, по образцу редактора материалов (`../material-editor`): тот же графовый редактор
-([`blueprintsjs`](https://www.npmjs.com/package/blueprintsjs)), вкладки-проекты, темы, языки (en / ru / uk). Только граф
-компилируется не в GLSL, а в JavaScript-программу, которая **синтезирует звук из физики**: дождь, град, капель, ветер,
-гром и ручей не проигрываются из записей. Звук рождается из событий (капля такого-то размера упала туда-то с такой-то
-скоростью), материала поверхности и его состояния (мокро, лужи, лёд, снег), а ещё из погоды: температура, влажность и
-давление задают воздух.
+A node-based sound editor modelled on the material editor (`../material-editor`): the same graph editor
+([`blueprintsjs`](https://www.npmjs.com/package/blueprintsjs)), projects as tabs, themes, languages (en / ru / uk). The
+graph compiles not to GLSL but to a JavaScript program that **synthesizes sound from physics**: rain, hail, drips, wind,
+thunder and a brook are not played back from recordings. The sound comes from events (a drop of such a size landed
+there at such a speed), from the material of the surface and its state (wet, puddles, ice, snow), and from the weather:
+temperature, humidity and pressure set the air.
 
-![Дождь в лесу: граф, карта ударов, спектр, погода и состояния](docs/images/01-overview.png)
+![Rain in the forest: graph, hit map, spectrum, weather and states](docs/images/01-overview.png)
 
 | | |
 |---|---|
-| ![Гроза: удар молнии](docs/images/03-storm.png) | ![Улица: лужи, лёд и снег как состояния поверхности](docs/images/05-street-states.png) |
-| Гроза над лугом: дождь по траве и тропинке, ветер у уха, удар молнии в 3 км | Улица под дождём: мокрость, лужи, лёд и снег — каналы состояний, как в редакторе материалов |
-| ![Удары частиц](docs/images/07-particles.png) | ![Зимний ветер](docs/images/08-winter.png) |
-| Удары частиц: столкновения падающих тел — как из системы частиц | Зимний ветер: эоловы тоны проводов и веток, свист бутылки |
-| ![Узел «Поверхность»](docs/images/12-node-surface.png) | ![Сгенерированная программа](docs/images/09-javascript.png) |
-| Узел «Поверхность»: материал и его состояние | Граф компилируется в JavaScript, который считается для каждого сэмпла |
+| ![Thunderstorm: a lightning strike](docs/images/03-storm.png) | ![Street: puddles, ice and snow as surface states](docs/images/05-street-states.png) |
+| Thunderstorm over a meadow: rain on grass and a path, wind at the ear, a lightning strike 3 km away | Street in the rain: wetness, puddles, ice and snow are state channels, as in the material editor |
+| ![Particle impacts](docs/images/07-particles.png) | ![Winter wind](docs/images/08-winter.png) |
+| Particle impacts: collisions of falling bodies, as the particle system sends them | Winter wind: aeolian tones of wires and branches, a whistling bottle |
+| ![The Surface node](docs/images/12-node-surface.png) | ![The generated program](docs/images/09-javascript.png) |
+| The Surface node: a material and its state | The graph compiles to JavaScript that is evaluated every sample |
 
-**Документация** — в [docs/](docs/README.md): [начало работы](docs/getting-started.md) ·
-[справочник узлов](docs/nodes.md) · [физические модели](docs/physics.md) ·
-[погода и состояния](docs/weather-and-states.md) · [экспорт и связь с игрой](docs/export-and-integration.md) ·
-[устройство и разработка](docs/architecture.md).
+**Documentation** is in [docs/](docs/README.md): [getting started](docs/getting-started.md) ·
+[node reference](docs/nodes.md) · [physical models](docs/physics.md) ·
+[weather and states](docs/weather-and-states.md) · [export and game integration](docs/export-and-integration.md) ·
+[architecture and development](docs/architecture.md).
 
 ```bash
 npm install
 npm run dev        # http://localhost:5190  (?lang=en | ru | uk)
-npm test           # проверки физики, компилятора, примеров, экспорта
-npm run build      # проверка типов + сборка в dist/
+npm test           # checks of the physics, compiler, examples, exports
+npm run build      # type check + build into dist/
 ```
 
-При первом запуске открывается пример «Дождь в лесу». Кнопка **▶ Слушать** запускает звук. Остальные сцены — в меню
-**Примеры…**.
+The first start opens the example "Rain in the forest". **▶ Listen** starts the sound. The other scenes are in the
+**Examples…** menu.
 
-## Как устроено
+## How it works
 
-| Слой | Файл | Что делает |
+| Layer | File | What it does |
 |---|---|---|
-| Физика | `src/runtime/dsp.js` | Все модели (обычный JS без зависимостей). Его выполняют AudioWorklet редактора, офлайн-рендер (WAV, тесты) и экспортированный модуль. |
-| Узлы | `src/nodes.ts` | Узлы `defineNode` + `js(c)`: обработчик возвращает выражения JS для каждого сэмпла и создаёт объекты из `dsp.js`. |
-| Компилятор | `src/compiler.ts` | Граф → тело функции `(H, sr, seed) → { process(L, R, n), P, M, T, EXT }`. Каждый узел выдаётся один раз, в порядке зависимостей. |
-| Звук | `src/runtime/worklet.js`, `src/app/audio.ts` | AudioWorklet. Новая программа после правки графа плавно сменяет старую (без щелчка). Спектр считается по третьоктавам. |
-| Панель | `src/app/panel.ts`, `src/weather.ts`, `src/states.ts` | Погода (ключи `TerraWeather.state`), каналы состояний (как `uState_*` в редакторе материалов), параметры, триггеры, поток частиц. |
+| Physics | `src/runtime/dsp.js` | All models (plain JS without dependencies), run by the editor's AudioWorklet, the offline renderer (WAV, tests) and the exported module. |
+| Nodes | `src/nodes.ts` | `defineNode` nodes + `js(c)`: the handler returns JS expressions per sample and creates objects from `dsp.js`. |
+| Compiler | `src/compiler.ts` | Graph → the body of `(H, sr, seed) → { process(L, R, n), P, M, T, EXT }`. Every node is emitted once, in dependency order. |
+| Sound | `src/runtime/worklet.js`, `src/app/audio.ts` | AudioWorklet. A new program fades in over the old one after a graph edit (no click). The spectrum is computed in third octaves. |
+| Panel | `src/app/panel.ts`, `src/weather.ts`, `src/states.ts` | Weather (`TerraWeather.state` keys), state channels (like `uState_*` of the material editor), parameters, triggers, particle feed. |
 
-Единицы такие: звук — давление у слушателя **в паскалях**, расстояния — в метрах. Узел **Выход звука** переводит паскали
-в цифру по «полной шкале» (по умолчанию 100 дБ SPL = 0 дБFS, как `TerraSoundHearing.full_scale_spl`). Поэтому LAeq / LZeq
-на экране — это настоящие дБ SPL.
+Units: sound is the pressure at the listener **in pascals**, distances are in metres. The **Sound Output** node turns
+pascals into digital samples by its "full scale" (100 dB SPL = 0 dBFS by default, like
+`TerraSoundHearing.full_scale_spl`), so LAeq / LZeq on screen are real dB SPL.
 
-![Карта ударов вокруг слушателя и спектр по третьоктавам](docs/images/02-stage-forest.png)
+![The map of hits around the listener and the third-octave spectrum](docs/images/02-stage-forest.png)
 
-## Узлы
+## Nodes
 
-**Удары** (тип пина `impacts`) — поток событий «что во что ударило»: масса, нормальная скорость, размер, положение
-относительно слушателя (x вправо, −z вперёд), высота над ухом, жидкое или твёрдое тело, коэффициент восстановления.
+**Impacts** (pin type `impacts`) are a stream of events "what hit what": mass, normal speed, size, position relative to
+the listener (x to the right, −z ahead), height above the ear, liquid or solid, restitution.
 
-| Узел | Модель |
+| Node | Model |
 |---|---|
-| *Дождь* | Распределение размеров по Маршаллу — Палмеру (Λ = 4,1·R^−0,21). N₀ нормирован так, чтобы капли несли ровно заданные мм/ч. Скорость падения — Atlas 1973. Капли падают пуассоновским потоком во времени и в пространстве. В ближнем круге каждая капля на своём месте; дальнее кольцо прорежено с весом √(rate/cap) — по теореме Кэмпбелла спектр и уровень те же. Размер выбирается по значимости (∝ поток × √энергии), вес возвращает несмещённость. |
-| *Град* | Экспоненциальное распределение 5–50 мм (Cheng & English), скорость 8,445·D^0,553 (Knight & Heymsfield), лёд, e = 0,5. Длительность контакта — по Герцу. |
-| *Капель* | Капли одного размера с листьев и карнизов, скорость √(2gh), но не выше предельной. |
-| *Удары частиц* | Удары, пришедшие извне: столкновения системы частиц, игра. В редакторе их подаёт панель «Поток частиц». |
-| *Листья на ветру* | Трепетание с частотой St·U/хорда выше скорости начала, листья стукаются друг о друга. |
-| *Слить / Разделить удары* | Разделить — по долям площади (трава / дорога / лужи…). |
+| *Rain* | Marshall–Palmer size distribution (Λ = 4.1·R^−0.21), N₀ normalized so the drops carry exactly the given mm/h. Terminal velocity — Atlas 1973. Drops fall as a Poisson process in time and space. In the near disc every drop lands at its own place; the far ring is thinned with the weight √(rate/cap), which by Campbell's theorem keeps the spectrum and level. Sizes are drawn by importance (∝ flux × √energy) and weighted back to stay unbiased. |
+| *Hail* | Exponential distribution 5–50 mm (Cheng & English), speed 8.445·D^0.553 (Knight & Heymsfield), ice, e = 0.5. Contact time by Hertz. |
+| *Drips* | Drops of one size from leaves and eaves, speed √(2gh), but not above the terminal velocity. |
+| *Particle Impacts* | Impacts from outside: collisions of the particle system, a game. In the editor the Particle feed panel provides them. |
+| *Leaves in the Wind* | Flutter at St·U/chord above an onset speed; the leaves knock into each other. |
+| *Merge / Split Impacts* | Split — by the shares of the area (grass / road / puddles…). |
 
-**Поверхность** превращает удары в звук. Выбирается материал: асфальт, камень, бетон, грунт, грязь, трава, песок,
-гравий, лесная подстилка, снег, лёд, листья, металлическая кровля, автомобиль, дерево, стекло, палатка, вода. Входы
-состояния: *Мокрость*, *Вода (лужи)*, *Лёд*, *Снежный покров* — это доли площади. Удар в лужу звучит как вода, замёрзшая
-лужа — как лёд, удар в снег — как снег. Из чего складывается звук одного удара:
+**Surface** turns impacts into sound. The material is one of: asphalt, stone, concrete, soil, mud, grass, sand, gravel,
+forest litter, snow, ice, leaves, metal roof, car, wood, glass, tent, water. The state inputs *Wetness*,
+*Water (puddles)*, *Ice* and *Snow cover* are shares of the area: a hit in a puddle sounds like water, in a frozen puddle
+like ice, in snow like snow. The sound of one hit is made of:
 
-* **шум контакта**: энергия η·½mv² излучается в полупространство (в сферу, если поверхность выше уха). Форма — производная
-  гауссианы с временем контакта D/v для капли или по Герцу для твёрдого тела, плюс податливость поверхности. Пористые
-  поверхности добавляют ФНЧ;
-* **тонкие конструкции**: точечная сила на бесконечной пластине ниже совпадения даёт p(t) = ρ₀F(t)/(2π·d·m″) (Cremer &
-  Heckl, Heckl 1959). Маленькая пластина замыкает воздух у краёв, это учтено ФВЧ на c/(2πa). Резонансные моды считаются
-  по SEA: энергия E = Re(Y)·∫F²dt, Y = 1/(8√(D·m″)), ограничена согласованием импедансов; доля излучения
-  η_rad/(η_rad + η_int); f_mn — по формуле шарнирно опёртой пластины, у каждого листа 20 мод по всей полосе;
-* **вода** — пузырёк Миннарта (f ≈ 3,26/a). Регулярный захват для капель 0,8–1,1 мм (Pumphrey & Crum, Prosperetti &
-  Oguz) даёт пик 14–16 кГц, крупные капли захватывают пузырьки нерегулярно. Затухание и рост тона — по van den Doel 2005;
-* **мокрая плёнка** даёт всплеск брызг, гравий, подстилка и трава — вторичные постукивания.
+* **contact noise**: the energy η·½mv² is radiated into the half-space (into the full sphere if the surface is above the
+  ear). The waveform is the derivative of a Gaussian with the contact time D/v for a drop or by Hertz for a solid, plus
+  the compliance of the surface. Porous surfaces add a low-pass;
+* **thin structures**: a point force on an infinite plate below coincidence gives p(t) = ρ₀F(t)/(2π·d·m″) (Cremer &
+  Heckl, Heckl 1959). A small plate short-circuits the air at its edges, modelled by a high-pass at c/(2πa). Resonant
+  modes follow SEA: the energy E = Re(Y)·∫F²dt, Y = 1/(8√(D·m″)), limited by the impedance match; radiated share
+  η_rad/(η_rad + η_int); f_mn from the simply supported plate formula, 20 modes per sheet over the whole band;
+* **water**: the Minnaert bubble (f ≈ 3.26/a). Regular entrainment for 0.8–1.1 mm drops (Pumphrey & Crum, Prosperetti &
+  Oguz) gives the 14–16 kHz peak; large drops entrain bubbles irregularly. Damping and rising pitch by van den Doel 2005;
+* **a wet film** gives a splash burst; gravel, litter and grass give secondary knocks.
 
-Каждый удар записывается в стереобуфер заранее, с задержкой d/c, спадом 1/d и ФНЧ воздуха на своём пути.
+Every hit is written ahead into a stereo buffer, delayed by d/c, with 1/d spreading and the air low-pass of its own path.
 
-**Воздух** считается по ISO 9613-1 для температуры, влажности и давления погоды (`Air`). Срез однополюсного ФНЧ берётся
-там, где потери на пути равны 3 дБ, — так же, как в `TerraSoundThunder`.
+**Air** follows ISO 9613-1 for the weather's temperature, humidity and pressure (`Air`). The cut-off of the one-pole
+low-pass is where the loss on the path is 3 dB, as in `TerraSoundThunder`.
 
-**Ветер**:
+**Wind**:
 
-* *Ветер* — логарифмический профиль от ветра на 10 м, турбулентность по Орнштейну — Уленбеку. Интенсивность берётся из
-  порывов (G = 1 + 3,5·I, Wieringa) или равна 1/ln(z/z₀);
-* *Эоловы тоны* — срыв вихрей на St·U/d, уровень диполя по Кёрлу, некогерентные элементы. Ниже Re ≈ 47 тона нет;
-* *Ветер у уха* — псевдозвук C·ρ·I·U²;
-* *Свист полости* — резонатор Гельмгольца, захват частоты срывом.
+* *Wind* — log profile from the 10 m wind, Ornstein–Uhlenbeck turbulence. The intensity comes from the gusts
+  (G = 1 + 3.5·I, Wieringa) or equals 1/ln(z/z₀);
+* *Aeolian Tones* — vortex shedding at St·U/d, dipole level by Curle, incoherent elements. No tone below Re ≈ 47;
+* *Wind at the Ear* — pseudo-sound C·ρ·I·U²;
+* *Cavity Whistle* — a Helmholtz resonator locked in by the shedding.
 
-**Молния** — модель `TerraSoundThunder` в виде узла: N-волны извилистого канала (Ribner & Roy, Few), направленность,
-тень рефракции, повторные удары, текстура раската и треск. Звук собирается по частям прямо в аудиопотоке, пока он идёт до
-слушателя.
+**Lightning** is the `TerraSoundThunder` model as a node: N-waves of a tortuous channel (Ribner & Roy, Few),
+directivity, refraction shadow, return strokes, roll texture and clap. It is composed in slices inside the audio thread
+while the sound travels to the listener.
 
-**Пузырьки** — ручей, водопад, прибой: пузырьки Миннарта со степенным распределением радиусов (Deane & Stokes).
+**Bubbles** — a brook, a waterfall, surf: Minnaert bubbles with a power-law radius distribution (Deane & Stokes).
 
-**Сигнал**: математика, перевод диапазона, сглаживание, шум, генератор, случайное, фильтр (RBJ), задержка, микс,
-панорама, *Расстояние* (1/r + воздух + задержка). **Ввод**: *Погода*, *Канал состояния*, *Параметр*, *Триггер*,
-*Время*.
+**Signal**: math, map range, smooth, noise, oscillator, random, filter (RBJ), delay, mix, pan, *Distance* (1/r + air +
+delay). **Input**: *Weather*, *State Channel*, *Parameter*, *Trigger*, *Time*.
 
-### Что взято из физики, а что подобрано
+### What is physics and what is tuned
 
-Подобранные числа помечены в `dsp.js` словом *assumption*. Главные:
+Tuned numbers are marked *assumption* in `dsp.js`. The main ones:
 
-* η (доля кинетической энергии удара, которая уходит в шум контакта) подобрана по уровням: дождь 10 мм/ч по асфальту
-  даёт ≈ 55 дБ(A) на высоте 1,7 м, 1 мм/ч — ≈ 43, 50 мм/ч — ≈ 63. Это закреплено в тесте `physics.test.ts`;
-* `couple` у лёгких податливых конструкций (листья, подстилка, палатка) — доля SEA-энергии мод, которую реально получает
-  конструкция от капли: капля растекается, а не толкает лист как твёрдое тело. При полной передаче кроны выходили на 89
-  дБ(A), а это слишком громко;
-* ε и перенос через поверхность воды у пузырька — `BUBBLE` в `dsp.js`;
-* эффективность излучения ниже совпадения (√(f/f_c)) и дипольная поправка для маленьких пластин — грубые формы, не
-  кривая Маидэника;
-* в моделях трепета листьев, звука ветра у уха и свиста полости коэффициенты задают уровни, а не форму.
+* η (the share of the kinetic energy of a hit that goes into contact noise) is tuned to levels: 10 mm/h of rain on
+  asphalt gives ≈ 55 dB(A) at 1.7 m, 1 mm/h ≈ 43, 50 mm/h ≈ 63. This is pinned by `physics.test.ts`;
+* `couple` of light compliant structures (leaves, litter, tent) is the share of the modes' SEA energy that the structure
+  really gets from a drop: the drop spreads instead of pushing the leaf like a solid. With full transfer a canopy came
+  out at 89 dB(A), which is too loud;
+* ε and the transfer through the water surface of a bubble — `BUBBLE` in `dsp.js`;
+* the radiation efficiency below coincidence (√(f/f_c)) and the dipole correction for small plates are rough forms, not
+  the Maidanik curve;
+* in the models of leaf flutter, wind at the ear and the cavity whistle the coefficients set the levels, not the form.
 
-## Погода, состояния, частицы — панель
+## The panel: weather, states, particles
 
-* **Погода** — сценарий (тихо, морось, дождь, ливень, гроза, град, снег, шторм, мороз) и значения. Ключи те же, что у
-  `TerraWeather.state`: `precip`, `precip_kind`, `wind`, `gust`, `wind_dir`, `temp`, `rh`, `pressure`, `lightning`.
-  Под ползунками показаны скорость звука и поглощение на 4 и 8 кГц.
-* **Состояния поверхности** — каналы, которые читает граф (Wet, Puddles, Frozen, Snow…). Здесь те же цель, нарастание и
-  спад, что в редакторе материалов, а флажок **От погоды** включает простые правила: мокро, пока идёт дождь; лужи —
-  по интенсивности; ниже 0 °C — лёд; снег, пока идёт снег. В игре значения приходят из рельефа: `wetness`, `puddle`,
-  `snow`.
-* **Параметры и триггеры** — узлы *Параметр* и *Триггер* (например, удар молнии по кнопке).
-* **Поток частиц** — маленькая симуляция для узла *Удары частиц*: тела падают на землю вокруг слушателя.
+* **Weather** — a scenario (calm, drizzle, rain, downpour, thunderstorm, hail, snow, gale, frost) and the values. The
+  keys are those of `TerraWeather.state`: `precip`, `precip_kind`, `wind`, `gust`, `wind_dir`, `temp`, `rh`, `pressure`,
+  `lightning`. Under the sliders: the speed of sound and the absorption at 4 and 8 kHz.
+* **Surface states** — the channels the graph reads (Wet, Puddles, Frozen, Snow…), with the same target, rise and fall
+  as in the material editor. **From weather** switches on simple rules: wet while it rains, puddles by the rate, ice
+  below 0 °C, snow while it snows. In the game the values come from the terrain: `wetness`, `puddle`, `snow`.
+* **Parameters and triggers** — the *Parameter* and *Trigger* nodes (for example a lightning strike on a button).
+* **Particle feed** — a small simulation for the *Particle Impacts* node: bodies fall on the ground around the listener.
 
-Карта на экране показывает удары вокруг слушателя за последние секунды: синие — дождь, белые — град, голубые — капель,
-оранжевые — частицы, зелёные — листья, жёлтые — молнии. Справа — спектр по третьоктавам в дБ SPL.
+The map shows the hits around the listener over the last seconds: blue — rain, white — hail, cyan — drips, orange —
+particles, green — leaves, yellow — lightning. On the right is the third-octave spectrum in dB SPL.
 
-## Экспорт
+## Export
 
-* **Экспорт / Импорт** — проект (`*.sound.json`): граф и его настройки прослушивания.
-* **WAV…** — офлайн-рендер с текущей погодой и состояниями (16 бит, 48 кГц). С флажком «петля» конец плавно перетекает
-  в начало (кроссфейд равной мощности), и получается готовый слой для `TerraSoundBank` (правило → слой по силе события).
-  Например, дождь на 2, 8, 25 и 60 мм/ч.
-* **JS-модуль** (`*.sound.js`) — автономный: среда исполнения, программа и хост AudioWorklet.
+* **Export / Import** — the project (`*.sound.json`): the graph and its listening settings.
+* **WAV…** — offline render with the current weather and states (16-bit, 48 kHz). With "loop" the end crossfades into
+  the start (equal power), giving a ready layer for `TerraSoundBank` (a rule → layers by the event's strength), for
+  example rain at 2, 8, 25 and 60 mm/h.
+* **JS module** (`*.sound.js`) — standalone: the runtime, the program and an AudioWorklet host.
 
 ```js
 import { createSound } from './rain.sound.js';
 const sound = await createSound(audioContext);
 sound.node.connect(audioContext.destination);
-sound.weather(terraWeatherState);          // ключи TerraWeather.state (rh 0…1 и precip_kind строкой — тоже можно)
-sound.state('Wet', 0.8);                   // канал состояния материала
+sound.weather(terraWeatherState);          // TerraWeather.state keys (rh 0…1 and precip_kind as a string are fine)
+sound.state('Wet', 0.8);                   // a state channel of the material
 sound.trigger('Strike');
-sound.impacts('particles', packed, 1 / 60); // удары кадра: [x, y, z, скорость, масса, размер, жидкость, e]…
+sound.impacts('particles', packed, 1 / 60); // impacts of a frame: [x, y, z, speed, mass, size, liquid, e]…
 ```
 
-Система частиц (`particles-sytem`) загружает такой модуль кнопкой **🔊 Звук…**. Блок **«Звук удара»** в событии
-«При столкновении» передаёт удар с положением относительно камеры, скоростью в поверхность (атрибут `vimp`, его пишет
-столкновение), массой и размером. Пресеты «Дождь» и «Дождь над водой» уже содержат этот блок: экспортируйте пример
-«Удары частиц о поверхность» как JS-модуль и загрузите его туда.
+The particle system (`particles-sytem`) loads such a module with the **🔊 Звук…** (Sound…) button. The **Звук удара**
+(Impact sound) block in the «При столкновении» (On collision) event sends the hit with its position relative to the
+camera, the speed into the surface (the `vimp` attribute, written by the collision), the mass and the size. The presets
+«Дождь» (Rain) and «Дождь над водой» (Rain over water) already have the block: export the example "Particle impacts on a
+surface" as a JS module and load it there.
 
-## Что дальше
+## What's next
 
-* **Godot.** Сейчас для движка есть WAV-петли (`TerraSoundBank`). Живой синтез в игре потребует перенести `dsp.js` и
-  вывод компилятора в C++ — например, в `terracore`, как `AudioStreamGenerator`/свой `AudioStream`. Компилятор выдаёт
-  простой код (объекты, `tick`, массивы), его можно генерировать и для C++.
-* Реверберацию и пространство (AU3/AU4, `TerraSoundEnv`) редактор не повторяет: в игре это делает движок.
+* **Godot.** For now the engine gets WAV loops (`TerraSoundBank`). Live synthesis in the game needs `dsp.js` and the
+  compiler's output ported to C++ — for example into `terracore`, as an `AudioStreamGenerator` or a custom
+  `AudioStream`. The compiler emits simple code (objects, `tick`, arrays), so it can generate C++ as well.
+* The editor does not reproduce reverberation and space (AU3/AU4, `TerraSoundEnv`): in the game the engine does it.
 
-## Проверки
+## Checks
 
-| Команда | Что |
+| Command | What |
 |---|---|
 | `npm run typecheck`, `npm run lint` | TypeScript (strict), ESLint. |
-| `npm test` | ISO 9613-1 против таблицы стандарта; энергия капель против эмпирической KE осадков; калибровка уровней дождя; поглощение снегом; частота Миннарта; задержка и уровень грома на 1,5 км; калибровка выхода (синус 0,2 Па → 77 дБ SPL); все примеры компилируются и рендерятся быстрее реального времени; экспорт модуля и WAV; полнота словарей. |
+| `npm test` | ISO 9613-1 against the standard's table; the kinetic energy of the drops against the empirical rain KE; calibration of rain levels; absorption by snow; the Minnaert frequency; delay and level of thunder at 1.5 km; output calibration (a 0.2 Pa sine → 77 dB SPL); every example compiles and renders faster than real time; module and WAV export; complete dictionaries. |

@@ -1,111 +1,110 @@
-# Начало работы
+# Getting started
 
-[← Документация](README.md)
+[← Documentation](README.md)
 
-## Запуск
+## Running
 
 ```bash
 npm install
 npm run dev          # http://localhost:5190
 ```
 
-Язык интерфейса берётся из `?lang=ru` (`en`, `uk`), из сохранённого выбора или из языка браузера. При первом запуске
-открывается пример «Дождь в лесу». Проекты хранятся в IndexedDB браузера. Если вкладку закрыть сразу после правки,
-несохранённая копия попадёт в localStorage и подхватится при следующем запуске.
+The interface language comes from `?lang=en` (`ru`, `uk`), from the saved choice or from the browser's languages. The
+first start opens the example "Rain in the forest". Projects are kept in the browser's IndexedDB. If the tab is closed
+right after an edit, the unsaved copy goes to localStorage and is picked up on the next start.
 
-Звук включается кнопкой **▶ Слушать**: браузер разрешает запускать аудио только после действия пользователя.
+Sound starts with **▶ Listen**: browsers allow audio only after a user action.
 
-## Окно
+## The window
 
-![Общий вид](images/01-overview.png)
+![Overview](images/01-overview.png)
 
-| Область | Что там |
+| Area | What is there |
 |---|---|
-| Вкладки сверху | Проекты. Двойной щелчок или F2 — переименовать, × — удалить, + — новый звук: Погода → Дождь → Поверхность → Выход. |
-| Слева | Палитра блоков по категориям, сверху поиск. Блок добавляется перетаскиванием, правым щелчком по полю или Tab. |
-| Граф | Сам граф. Вкладка **JavaScript** показывает сгенерированную программу. |
-| Справа от графа | Свойства выделенного узла: описание, настройки, входы. Если ничего не выделено, там подсказки по управлению. |
-| Вид (вверху справа) | Карта ударов вокруг слушателя и спектр по третьоктавам. |
-| Панель инструментов | Слушать / Стоп, громкость монитора, примеры, WAV, JS-модуль, копирование JS, экспорт и импорт проекта, тема, язык. |
-| Панель прослушивания | Погода, состояния поверхности, параметры и триггеры, поток частиц, уровни. |
-| Журнал внизу | Ошибки и предупреждения компилятора. Щелчок по строке переводит к узлу. |
+| Tabs at the top | Projects. Double-click or F2 renames, × deletes, + makes a new sound: Weather → Rain → Surface → Output. |
+| Left | The block palette by category, with search at the top. Add a block by dragging it, right-clicking the canvas or pressing Tab. |
+| Graph | The graph itself. The **JavaScript** tab shows the generated program. |
+| Right of the graph | Properties of the selected node: description, settings, inputs. With nothing selected, the controls help. |
+| View (top right) | The map of hits around the listener and the third-octave spectrum. |
+| Toolbar | Listen / Stop, monitor volume, examples, WAV, JS module, Copy JS, project export and import, theme, language. |
+| Listening panel | Weather, surface states, parameters and triggers, particle feed, levels. |
+| Log at the bottom | Compiler errors and warnings. Click a line to jump to its node. |
 
-### Вид: карта и спектр
+### The view: map and spectrum
 
-![Карта ударов и спектр](images/02-stage-forest.png)
+![Hit map and spectrum](images/02-stage-forest.png)
 
-* **Карта** показывает удары за последние три секунды, вид сверху. Слушатель — треугольник, он смотрит вверх (это −z).
-  Шкала логарифмическая, кольца на 1, 5, 10, 25 и 50 м. Цвета: синий — дождь, белый — град, голубой — капель,
-  оранжевый — внешние удары (частицы), зелёный — листья, жёлтый — молния. Размер точки зависит от уровня удара у
-  слушателя. При плотном дожде показывается только выборка ударов, несколько сотен в секунду.
-* **Спектр** — уровни по третьоктавам от 25 Гц до 16 кГц в дБ SPL. Цифровой сигнал пересчитан в паскали через полную
-  шкалу узла «Выход звука».
-* **LAeq / LZeq** — эквивалентный уровень за последнюю секунду с A-коррекцией и без неё. **Пик** — максимум за 50 мс.
-  **Нагрузка** — доля реального времени, которую занимает расчёт в AudioWorklet (100 % — предел).
+* **Map**: hits of the last three seconds seen from above. The listener is the triangle and faces up (−z). The scale is
+  logarithmic, with rings at 1, 5, 10, 25 and 50 m. Colours: blue — rain, white — hail, cyan — drips, orange — outside
+  impacts (particles), green — leaves, yellow — lightning. A dot's size follows the hit's level at the listener. Dense
+  rain is shown as a sample of a few hundred hits per second.
+* **Spectrum**: third-octave levels from 25 Hz to 16 kHz in dB SPL. The digital signal is converted back to pascals with
+  the full scale of the Sound Output node.
+* **LAeq / LZeq**: equivalent level over the last second, A-weighted and unweighted. **Peak**: the maximum over 50 ms.
+  **Load**: the share of real time the AudioWorklet spends computing (100 % is the limit).
 
-### Узел крупно
+### A node close up
 
-![Узел «Поверхность» и его свойства](images/12-node-surface.png)
+![The Surface node and its properties](images/12-node-surface.png)
 
-Входы без провода редактируются прямо на узле: число, `1e-3`, `0,5`, `true` / `false`. Неверное значение подсвечивается
-в журнале («Не удаётся прочитать…») и считается нулём. Пины удары (синие) соединяются только с ударами, числа — только с
-числами.
+Inputs without a wire are edited on the node itself: a number, `1e-3`, `0,5`, `true` / `false`. A value that cannot be
+read is reported in the log ("Cannot read …") and counts as zero. Impacts pins (blue) connect only to impacts, numbers
+only to numbers.
 
-## Первый звук за пять минут
+## A first sound in five minutes
 
-1. Нажмите **+**. Появится граф Погода → Дождь → Поверхность → Выход звука.
-2. Нажмите **▶ Слушать**. Сейчас дождь по асфальту, 8 мм/ч, у слушателя около 55 дБ(A).
-3. В панели «Погода» выберите сценарий «Ливень»: уровень растёт, спектр сдвигается.
-4. У узла «Поверхность» поменяйте материал на «Металл (кровля)», а у «Дождя» поставьте «Высоту поверхности» 3 м. Теперь
-   вы под жестяной крышей.
-5. В «Состояниях поверхности» дождитесь, пока Wet и Puddles дойдут до цели, или нажмите ⇥. Вернитесь к асфальту:
-   часть ударов теперь попадает в лужи и звучит пузырьками.
+1. Press **+**. A graph Weather → Rain → Surface → Sound Output appears.
+2. Press **▶ Listen**. This is rain on asphalt at 8 mm/h, about 55 dB(A) at the listener.
+3. In the Weather panel pick the scenario "Downpour": the level rises and the spectrum shifts.
+4. Set the Surface's material to "Metal" and the Rain's "Surface height" to 3 m. Now you are under a tin roof.
+5. Under "Surface states", wait for Wet and Puddles to reach their targets, or press ⇥. Go back to asphalt: part of the
+   hits now land in puddles and sound like bubbles.
 
-Подробнее о каждом узле — в [справочнике](nodes.md), о том, почему звук такой, — в [физике](physics.md).
+Every node is described in the [node reference](nodes.md); why it sounds the way it does is in [physics](physics.md).
 
-## Примеры
+## Examples
 
-Меню **Примеры…** открывает пример как новый проект со своей погодой и состояниями.
+**Examples…** opens an example as a new project with its own weather and states.
 
-| Пример | Что показывает |
+| Example | What it shows |
 |---|---|
-| Дождь в лесу | Капли по кронам (листья) и в просветы (подстилка), капель с листьев по мокрости, листья и веточки на ветру. |
-| Дождь по металлической крыше | Резонансные моды стального листа над головой, капли с карниза в лужу у двери. |
-| Гроза над лугом | Дождь по траве и тропинке с лужами, ветер у уха, молнии с частотой из погоды и кнопка «Strike». |
-| Улица под дождём | Асфальт, на котором лужи, лёд и снег включаются состояниями; крыша машины рядом. |
-| Град по машине | Градины по асфальту и по кузову, порывы ветра. |
-| Зимний ветер | Провода ЛЭП и голые ветки (эоловы тоны), свист бутылки, ветер у уха. |
-| Ручей | Пузырьки переката и запруды, параметр Flow; дождь по воде, если он идёт. |
-| Удары частиц о поверхность | Узел «Удары частиц», которому панель «Поток частиц» подаёт столкновения падающих тел. |
+| Rain in the forest | Drops on the canopy (leaves) and through the gaps (forest floor), drips from the leaves by wetness, leaves and twigs in the wind. |
+| Rain on a metal roof | The resonant modes of a steel sheet overhead, drips from the eaves into a puddle by the door. |
+| Thunderstorm over a meadow | Rain on grass and on a path with puddles, wind at the ear, lightning at the weather's rate and a "Strike" button. |
+| Street in the rain | Asphalt where puddles, ice and snow are switched on by states; a car roof next to the listener. |
+| Hail on a car | Hailstones on the asphalt and on the car body, gusts of wind. |
+| Winter wind | Power lines and bare branches (aeolian tones), a whistling bottle, wind at the ear. |
+| Brook | Bubbles of a riffle and a weir, the Flow parameter; rain on the water when it rains. |
+| Particle impacts on a surface | The Particle Impacts node fed with collisions of falling bodies by the Particle feed panel. |
 
-![Гроза над лугом: удар молнии](images/03-storm.png)
+![Thunderstorm over a meadow: a lightning strike](images/03-storm.png)
 
-![Улица: лужи, лёд и снег — состояния поверхности](images/05-street-states.png)
+![Street: puddles, ice and snow as surface states](images/05-street-states.png)
 
-![Зимний ветер](images/08-winter.png)
+![Winter wind](images/08-winter.png)
 
-![Удары частиц](images/07-particles.png)
+![Particle impacts](images/07-particles.png)
 
-![Светлая тема, ручей](images/11-light-brook.png)
+![Light theme, brook](images/11-light-brook.png)
 
-## Сгенерированный код
+## The generated code
 
-Вкладка **JavaScript** над графом показывает программу, которую исполняет AudioWorklet. Каждый узел подписан
-комментарием с его названием и id. Кнопка **Копировать JS** кладёт этот текст в буфер обмена.
+The **JavaScript** tab above the graph shows the program the AudioWorklet runs. Every node is marked with a comment
+holding its title and id. **Copy JS** puts this text on the clipboard.
 
-![Сгенерированная программа](images/09-javascript.png)
+![The generated program](images/09-javascript.png)
 
-## Управление графом
+## Graph controls
 
-Управление то же, что в редакторе материалов, оно встроено в `blueprintsjs`:
+The controls are the same as in the material editor, they come with `blueprintsjs`:
 
-| Действие | Как |
+| Action | How |
 |---|---|
-| Добавить блок | Правый щелчок или двойной щелчок по полю, Tab |
-| Соединить | Тянуть от пина; отпустить на пустом месте — добавить связанный блок |
-| Разорвать провода | Alt + щелчок по пину |
-| Двигать вид / масштаб | Правая кнопка (или Пробел) + перетаскивание, колесо |
-| Выделить рамкой | Тянуть по пустому месту (Shift — добавить) |
-| Копировать / вставить / вырезать / дублировать | Ctrl+C / V / X / D |
-| Отменить / повторить | Ctrl+Z / Ctrl+Y |
-| Комментарий вокруг выделенного / показать всё | C / F |
+| Add a block | Right-click or double-click the canvas, Tab |
+| Connect | Drag from a pin; drop on empty space to add a connected block |
+| Break wires | Alt + click a pin |
+| Move the view / zoom | Right button (or Space) + drag, mouse wheel |
+| Select with a frame | Drag over empty space (Shift adds) |
+| Copy / paste / cut / duplicate | Ctrl+C / V / X / D |
+| Undo / redo | Ctrl+Z / Ctrl+Y |
+| Comment around the selection / fit to screen | C / F |

@@ -1,12 +1,12 @@
-# Документация Sound Blueprints
+# Sound Blueprints documentation
 
-| Раздел | О чём |
+| Section | About |
 |---|---|
-| [Начало работы](getting-started.md) | Запуск, окно редактора, карта и спектр, первый звук, примеры, управление графом. |
-| [Справочник узлов](nodes.md) | Все узлы: входы, выходы, значения по умолчанию, типы пинов, как собирать граф. |
-| [Физические модели](physics.md) | Воздух, дождь, град, поверхности, пластины, пузырьки, ветер, гром; формулы, источники, допущения, калибровка уровней. |
-| [Погода, состояния, параметры, частицы](weather-and-states.md) | Панель прослушивания, ключи `TerraWeather.state`, каналы состояний и правила «От погоды», поток частиц. |
-| [Экспорт и связь с игрой](export-and-integration.md) | WAV-петли для `TerraSoundBank`, JS-модуль и его API, формат удара, система частиц, путь к Godot. |
-| [Устройство и разработка](architecture.md) | Файлы, конвейер компиляции, ворклет, как написать свой узел, тесты. |
+| [Getting started](getting-started.md) | Running, the editor window, the map and spectrum, a first sound, examples, graph controls. |
+| [Node reference](nodes.md) | Every node: inputs, outputs, defaults, pin types, how to build a graph. |
+| [Physical models](physics.md) | Air, rain, hail, surfaces, plates, bubbles, wind, thunder; formulas, sources, assumptions, level calibration. |
+| [Weather, states, parameters, particles](weather-and-states.md) | The listening panel, `TerraWeather.state` keys, state channels and "From weather" rules, the particle feed. |
+| [Export and game integration](export-and-integration.md) | WAV loops for `TerraSoundBank`, the JS module and its API, the impact format, the particle system, the path to Godot. |
+| [Architecture and development](architecture.md) | Files, the compile pipeline, the worklet, writing a node, tests. |
 
-![Общий вид](images/01-overview.png)
+![Overview](images/01-overview.png)

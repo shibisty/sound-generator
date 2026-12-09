@@ -45,6 +45,7 @@ export const WEATHER_PRESETS: Record<string, WeatherValues> = {
  * Simple rules, not a model of the ground (that is TerraTerrain's wetness / puddles / snow in a game):
  * wet — while it rains; puddles — with the rain rate (full at 15 mm/h); frozen / ice — below 0 °C;
  * snow — while it snows below +1 °C, melts above +2 °C; dry — the opposite of wet.
+ * The patterns also match the Russian and Ukrainian words for these states, so channels named in those languages work.
  */
 export function weatherTarget(name: string, w: WeatherValues, current: number): number | null {
   const n = name.toLowerCase();

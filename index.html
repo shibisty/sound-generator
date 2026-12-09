@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Sound Blueprints</title>
+    <link rel="icon" href="data:," />
+    <script>
+      // Set the theme before the styles load, so there is no flash of the wrong colours.
+      (function () {
+        var m = 'dark';
+        try {
+          m = localStorage.getItem('sound-blueprints:theme') || 'dark';
+        } catch (e) {}
+        var light = m === 'light' || (m === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+        var r = document.documentElement;
+        r.dataset.theme = light ? 'light' : 'dark';
+        r.dataset.themeMode = m;
+        r.style.colorScheme = light ? 'light' : 'dark';
+        r.style.background = light ? '#f4f5f7' : '#1b1c1f';
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app">
+      <main id="main">
+        <nav id="tabs" data-i18n-aria="app.projects"></nav>
+        <div id="graph"></div>
+      </main>
+      <div id="split" data-i18n-title="app.splitTip" role="separator" aria-orientation="vertical"></div>
+      <aside id="side">
+        <div id="stage"><canvas id="view"></canvas></div>
+        <div id="bar"></div>
+        <section id="panel"></section>
+        <ul id="log" aria-live="polite"></ul>
+      </aside>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

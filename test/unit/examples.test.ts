@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { NodeRegistry } from 'blueprintsjs';
-import { NODES } from '../../src/nodes';
-import { compile } from '../../src/compiler';
+import { WEATHER_PRESETS, compile, render } from '@blueprintsjs/sound';
 import { EXAMPLES, newSound } from '../../src/examples';
-import { render } from '../../src/runtime/program';
-import { WEATHER_PRESETS } from '../../src/weather';
-
-const registry = new NodeRegistry(NODES);
+import { registry } from '../../src/registry';
 
 describe('examples', () => {
   for (const [k, ex] of Object.entries({ new: { make: newSound, preview: { weatherPreset: 'rain' } }, ...EXAMPLES })) {

@@ -14,7 +14,9 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "blueprintsjs": "^0.2.0"
+    "@blueprintsjs/core": "file:../../../npm/blueprintsjs/packages/core",
+    "@blueprintsjs/editor": "file:../../../npm/blueprintsjs/packages/editor",
+    "@blueprintsjs/sound": "file:../../../npm/blueprintsjs/packages/sound"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

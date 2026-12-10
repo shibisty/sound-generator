@@ -1,7 +1,10 @@
 # Sound Blueprints — physical sounds of nature from node graphs
 
 A node-based sound editor modelled on the material editor (`../material-editor`): the same graph editor
-([`blueprintsjs`](https://www.npmjs.com/package/blueprintsjs)), projects as tabs, themes, languages (en / ru / uk). The
+([`@blueprintsjs/editor`](https://www.npmjs.com/package/@blueprintsjs/editor)), projects as tabs, themes, languages
+(en / ru / uk). The nodes, the compiler and the physics are the
+[`@blueprintsjs/sound`](https://github.com/shibisty/blueprintsjs/tree/main/packages/sound) package of the blueprintsjs
+monorepo; this repository is the application around it. The
 graph compiles not to GLSL but to a JavaScript program that **synthesizes sound from physics**: rain, hail, drips, wind,
 thunder and a brook are not played back from recordings. The sound comes from events (a drop of such a size landed
 there at such a speed), from the material of the surface and its state (wet, puddles, ice, snow), and from the weather:
@@ -24,24 +27,33 @@ temperature, humidity and pressure set the air.
 [architecture and development](docs/architecture.md).
 
 ```bash
+# the blueprintsjs monorepo next to this folder (C:\OSPanel6\home\npm\blueprintsjs), built once:
+(cd ../../../npm/blueprintsjs && npm install && npm run build -w packages/core -w packages/editor -w packages/sound)
+
 npm install
 npm run dev        # http://localhost:5190  (?lang=en | ru | uk)
-npm test           # checks of the physics, compiler, examples, exports
+npm test           # every example compiles and renders faster than real time
 npm run build      # type check + build into dist/
 ```
+
+`@blueprintsjs/core`, `@blueprintsjs/editor` and `@blueprintsjs/sound` are linked from the local monorepo
+(`file:../../../npm/blueprintsjs/packages/…`) so the app and the package use one copy of the core and the editor. After
+`@blueprintsjs/sound` is published they become ordinary `^1.0.x` dependencies. A change in the package needs
+`npm run build -w packages/sound` in the monorepo (or `vite build --watch` there).
 
 The first start opens the example "Rain in the forest". **▶ Listen** starts the sound. The other scenes are in the
 **Examples…** menu.
 
 ## How it works
 
-| Layer | File | What it does |
+| Layer | Where | What it does |
 |---|---|---|
-| Physics | `src/runtime/dsp.js` | All models (plain JS without dependencies), run by the editor's AudioWorklet, the offline renderer (WAV, tests) and the exported module. |
-| Nodes | `src/nodes.ts` | `defineNode` nodes + `js(c)`: the handler returns JS expressions per sample and creates objects from `dsp.js`. |
-| Compiler | `src/compiler.ts` | Graph → the body of `(H, sr, seed) → { process(L, R, n), P, M, T, EXT }`. Every node is emitted once, in dependency order. |
-| Sound | `src/runtime/worklet.js`, `src/app/audio.ts` | AudioWorklet. A new program fades in over the old one after a graph edit (no click). The spectrum is computed in third octaves. |
-| Panel | `src/app/panel.ts`, `src/weather.ts`, `src/states.ts` | Weather (`TerraWeather.state` keys), state channels (like `uState_*` of the material editor), parameters, triggers, particle feed. |
+| Physics | `@blueprintsjs/sound`: `src/runtime/dsp.ts` | All models (plain JS without dependencies), run by the editor's AudioWorklet, the offline renderer (WAV, tests) and the exported module. |
+| Nodes | `@blueprintsjs/sound`: `src/nodes.ts`, `src/plugin.ts` | `defineNode` nodes + `js(c)`: the handler returns JS expressions per sample and creates objects of the runtime `H`. The plugin adds the `sound` graph type, pin types and categories. |
+| Compiler | `@blueprintsjs/sound`: `src/compiler.ts` | Graph → the body of `(H, sr, seed) → { process(L, R, n), P, M, T, EXT }`. Every node is emitted once, in dependency order. |
+| Sound | `@blueprintsjs/sound`: `src/runtime/worklet.js`; `src/app/audio.ts` | AudioWorklet. A new program fades in over the old one after a graph edit (no click). The spectrum is computed in third octaves. |
+| Editor | `@blueprintsjs/editor` + `soundEditor()` | The graph editor; the Program tab comes from `@blueprintsjs/sound/editor`. |
+| Panel | `src/app/panel.ts`, `src/states.ts` | Weather (`TerraWeather.state` keys), state channels (like `uState_*` of the material editor), parameters, triggers, particle feed. |
 
 Units: sound is the pressure at the listener **in pascals**, distances are in metres. The **Sound Output** node turns
 pascals into digital samples by its "full scale" (100 dB SPL = 0 dBFS by default, like
@@ -103,14 +115,14 @@ delay). **Input**: *Weather*, *State Channel*, *Parameter*, *Trigger*, *Time*.
 
 ### What is physics and what is tuned
 
-Tuned numbers are marked *assumption* in `dsp.js`. The main ones:
+Tuned numbers are marked *assumption* in the runtime (`packages/sound/src/runtime/dsp.ts`). The main ones:
 
 * η (the share of the kinetic energy of a hit that goes into contact noise) is tuned to levels: 10 mm/h of rain on
-  asphalt gives ≈ 55 dB(A) at 1.7 m, 1 mm/h ≈ 43, 50 mm/h ≈ 63. This is pinned by `physics.test.ts`;
+  asphalt gives ≈ 55 dB(A) at 1.7 m, 1 mm/h ≈ 43, 50 mm/h ≈ 63. This is pinned by the tests of `@blueprintsjs/sound`;
 * `couple` of light compliant structures (leaves, litter, tent) is the share of the modes' SEA energy that the structure
   really gets from a drop: the drop spreads instead of pushing the leaf like a solid. With full transfer a canopy came
   out at 89 dB(A), which is too loud;
-* ε and the transfer through the water surface of a bubble — `BUBBLE` in `dsp.js`;
+* ε and the transfer through the water surface of a bubble — `BUBBLE` in the runtime;
 * the radiation efficiency below coincidence (√(f/f_c)) and the dipole correction for small plates are rough forms, not
   the Maidanik curve;
 * in the models of leaf flutter, wind at the ear and the cavity whistle the coefficients set the levels, not the form.
@@ -155,7 +167,7 @@ surface" as a JS module and load it there.
 
 ## What's next
 
-* **Godot.** For now the engine gets WAV loops (`TerraSoundBank`). Live synthesis in the game needs `dsp.js` and the
+* **Godot.** For now the engine gets WAV loops (`TerraSoundBank`). Live synthesis in the game needs the runtime and the
   compiler's output ported to C++ — for example into `terracore`, as an `AudioStreamGenerator` or a custom
   `AudioStream`. The compiler emits simple code (objects, `tick`, arrays), so it can generate C++ as well.
 * The editor does not reproduce reverberation and space (AU3/AU4, `TerraSoundEnv`): in the game the engine does it.
@@ -165,4 +177,5 @@ surface" as a JS module and load it there.
 | Command | What |
 |---|---|
 | `npm run typecheck`, `npm run lint` | TypeScript (strict), ESLint. |
-| `npm test` | ISO 9613-1 against the standard's table; the kinetic energy of the drops against the empirical rain KE; calibration of rain levels; absorption by snow; the Minnaert frequency; delay and level of thunder at 1.5 km; output calibration (a 0.2 Pa sine → 77 dB SPL); every example compiles and renders faster than real time; module and WAV export; complete dictionaries. |
+| `npm test` | Every example compiles without errors and renders faster than real time. |
+| `npm test -w packages/sound` (in the monorepo) | ISO 9613-1 against the standard's table; the kinetic energy of the drops against the empirical rain KE; calibration of rain levels; absorption by snow; the Minnaert frequency; delay and level of thunder at 1.5 km; output calibration (a 0.2 Pa sine → 77 dB SPL); module and WAV export; the Program tab. |

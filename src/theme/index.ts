@@ -1,5 +1,5 @@
 // Colour themes: dark (default), light, or following the system. The choice sets `data-theme` on
-// <html> (app tokens in tokens.css) and on the graph editor (blueprintsjs' own tokens).
+// <html> (app tokens in tokens.css) and is passed to the graph editor (`theme` of @blueprintsjs/editor).
 export const THEME_MODES = ['dark', 'light', 'system'] as const;
 export type ThemeMode = (typeof THEME_MODES)[number];
 export type Theme = 'dark' | 'light';
@@ -14,7 +14,7 @@ export function resolveTheme(mode: ThemeMode, systemLight: boolean = query()?.ma
   return mode;
 }
 
-/** Editor theme name for blueprintsjs (`auto` follows the system there too). */
+/** Editor theme name for @blueprintsjs/editor (`auto` follows the system there too). */
 export const editorTheme = (mode: ThemeMode): 'dark' | 'light' | 'auto' => (mode === 'system' ? 'auto' : mode);
 
 /** Applies a mode to the document; returns the shown theme. */

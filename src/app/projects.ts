@@ -1,9 +1,10 @@
 // Projects: one blueprint per project (shown as a tab), kept in IndexedDB with an in-memory fallback.
 // The project's name is its blueprint's `name`.
-import { normalizeBlueprint } from 'blueprintsjs';
-import type { Blueprint } from 'blueprintsjs';
+import { normalizeBlueprint } from '@blueprintsjs/core';
+import type { Blueprint } from '@blueprintsjs/core';
+import { registry } from '../registry';
 import type { ChannelSettings } from '../states';
-import type { WeatherValues } from '../weather';
+import type { WeatherValues } from '@blueprintsjs/sound';
 
 const DB_NAME = 'sound-blueprints-projects';
 const STORE = 'projects';
@@ -62,7 +63,7 @@ function revive(raw: unknown): Project | null {
   try {
     return {
       id: r.id,
-      blueprint: normalizeBlueprint(r.blueprint),
+      blueprint: normalizeBlueprint(r.blueprint, registry),
       preview: r.preview && typeof r.preview === 'object' ? (r.preview as ProjectPreview) : undefined,
       createdAt: typeof r.createdAt === 'number' ? r.createdAt : 0,
       updatedAt: typeof r.updatedAt === 'number' ? r.updatedAt : 0,
@@ -122,7 +123,7 @@ export class ProjectStore {
     const last = this.list().at(-1);
     const p: Project = {
       id: newProjectId(),
-      blueprint: normalizeBlueprint(structuredClone(blueprint)),
+      blueprint: normalizeBlueprint(structuredClone(blueprint), registry),
       preview,
       createdAt: Math.max(now, (last?.createdAt ?? 0) + 1), // keeps the tab order even within one millisecond
       updatedAt: now,

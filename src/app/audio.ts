@@ -1,11 +1,6 @@
-// Live sound: an AudioContext with the program's AudioWorklet, a monitor gain and two analysers for the spectrum.
-import dspSource from '../runtime/dsp.js?raw';
-import workletSource from '../runtime/worklet.js?raw';
-
-/** Text of the AudioWorklet module: the runtime (dsp.js, `export` removed) followed by the processor. */
-export function workletModuleText(): string {
-  return dspSource.replace(/^export const H =/m, 'const H =') + '\n' + workletSource;
-}
+// Live sound: an AudioContext with the program's AudioWorklet (@blueprintsjs/sound), a monitor gain and two
+// analysers for the spectrum.
+import { workletModuleText } from '@blueprintsjs/sound';
 
 export interface MeterMessage {
   laeq: number;

@@ -2,7 +2,7 @@
 
 [← Documentation](README.md)
 
-All models live in `src/runtime/dsp.js`. It is plain JavaScript without dependencies, run by the editor's AudioWorklet,
+All models live in the runtime of `@blueprintsjs/sound` (`packages/sound/src/runtime/dsp.ts` of the blueprintsjs monorepo). It is plain JavaScript without dependencies, run by the editor's AudioWorklet,
 by the offline renderer (WAV, tests) and by the exported module. For each model this page says what comes from a
 formula in the literature and what was tuned (such places are marked *assumption* in the code).
 

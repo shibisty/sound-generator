@@ -1,7 +1,7 @@
-// Example sound graphs (plain blueprintsjs JSON, built with createBlueprint) and their preview settings:
+// Example sound graphs (sound graphs of @blueprintsjs/sound, plain JSON) and their preview settings:
 // the weather and the state channels they start with.
-import { createBlueprint } from 'blueprintsjs';
-import type { Blueprint, NodeInstance, PinRef } from 'blueprintsjs';
+import type { Blueprint, NodeInstance, PinRef } from '@blueprintsjs/core';
+import { createSoundGraph } from '@blueprintsjs/sound';
 import type { MessageKey } from './i18n';
 import type { ProjectPreview } from './app/projects';
 
@@ -16,10 +16,11 @@ const ref = (s: string): PinRef => {
 };
 
 export function build(nodes: NodeSpec[], links: LinkSpec[], name = 'Sound'): Blueprint {
-  const bp = createBlueprint({ name });
-  bp.nodes = nodes.map(([id, type, pos, props, extra]) => ({ id, type, pos, ...(props ? { props } : {}), ...(extra || {}) }));
-  bp.links = links.map(([a, b]) => ({ from: ref(a), to: ref(b) }));
-  return bp;
+  return createSoundGraph({
+    name,
+    nodes: nodes.map(([id, type, pos, props, extra]) => ({ id, type, pos, ...(props ? { props } : {}), ...(extra || {}) })),
+    links: links.map(([a, b]) => ({ from: ref(a), to: ref(b) })),
+  });
 }
 
 const st = (target: number, up: number, down: number, weather = true) => ({ target, up, down, auto: false, weather });

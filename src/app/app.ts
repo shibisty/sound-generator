@@ -1,23 +1,19 @@
 // Application state and wiring: graph editor, live recompilation, the sound (AudioWorklet), the listening panel
 // (weather, states, parameters, particle feed), the view, persistence, exports.
-import { NodeRegistry, normalizeBlueprint } from 'blueprintsjs';
-import type { Blueprint, NodeDef, NodeInstance } from 'blueprintsjs';
-import { GraphEditor, PIN_COLORS, CATEGORY_COLORS } from 'blueprintsjs/editor';
-import { NODES, CATEGORY_COLORS as SOUND_CATEGORY_COLORS, SOCKET_COLORS } from '../nodes';
-import { compile } from '../compiler';
+import { normalizeBlueprint } from '@blueprintsjs/core';
+import type { Blueprint, NodeDef, NodeInstance } from '@blueprintsjs/core';
+import { GraphEditor } from '@blueprintsjs/editor';
+import { H, WEATHER_PRESETS, compile, defaultWeather, encodeWav, loopify, programFactory, soundModule, workletModuleText } from '@blueprintsjs/sound';
+import type { CompileOptions, CompileResult, WeatherValues } from '@blueprintsjs/sound';
+import { soundEditor } from '@blueprintsjs/sound/editor';
+import { registry } from '../registry';
 import { EXAMPLES, newSound } from '../examples';
 import { StateChannels, reviveSettings } from '../states';
 import type { ChannelSettings } from '../states';
-import { WEATHER_PRESETS, defaultWeather } from '../weather';
-import type { WeatherValues } from '../weather';
-import { H, encodeWav, loopify, programFactory } from '../runtime/program';
-import { soundModule } from '../export-module';
 import { diagnosticText, editorText, getLang, setLang, translateDom, tr, trOr } from '../i18n';
 import type { Lang } from '../i18n';
 import { applyTheme, editorTheme, onSystemThemeChange } from '../theme';
-import { setEditorTheme } from '../theme/editor-theme';
 import type { ThemeMode } from '../theme';
-import type { CompileOptions, CompileResult } from '../types';
 import { STORAGE_KEYS, settings } from './settings';
 import { makeExport, parseImport, BadImportError, fileBase } from './bundle';
 import { alertDialog, confirmDialog } from './dialog';
@@ -29,7 +25,7 @@ import { buildToolbar } from './toolbar';
 import { ProjectStore, projectName } from './projects';
 import type { Project, ProjectPreview } from './projects';
 import { renderTabs } from './tabs';
-import { AudioEngine, NoAudioError, workletModuleText } from './audio';
+import { AudioEngine, NoAudioError } from './audio';
 import { DEFAULT_FEED, feedFrame, reviveFeed } from './feed';
 import type { FeedSettings } from './feed';
 import { Panel } from './panel';
@@ -38,7 +34,7 @@ import { Stage } from './stage';
 const programText = (r: CompileResult) => `// sound program: function (H, sr, seed)\n${r.source}`;
 
 export class App {
-  readonly registry = new NodeRegistry(NODES);
+  readonly registry = registry;
   readonly projects = new ProjectStore();
   readonly engine = new AudioEngine();
   readonly channels = new StateChannels();
@@ -79,8 +75,6 @@ export class App {
   constructor({ lang, theme }: { lang: Lang; theme: ThemeMode }) {
     setLang(lang);
     this.themeMode = theme;
-    Object.assign(PIN_COLORS, SOCKET_COLORS);
-    Object.assign(CATEGORY_COLORS, SOUND_CATEGORY_COLORS);
     this.panel = new Panel(this);
     this.stage = new Stage(byId<HTMLCanvasElement>('view'));
     this.engine.onMeters = (m) => {
@@ -134,7 +128,7 @@ export class App {
     settings.setTheme(mode);
     applyTheme(mode);
     this.stage.readColors();
-    if (this.editor) setEditorTheme(this.editor, editorTheme(mode));
+    this.editor?.setTheme(editorTheme(mode));
   }
 
   setLanguage(lang: Lang): void {
@@ -189,7 +183,7 @@ export class App {
       const data = JSON.parse(raw) as { id?: string; blueprint?: unknown; preview?: ProjectPreview };
       const p = data.id ? this.projects.get(data.id) : undefined;
       if (p && data.blueprint && typeof data.blueprint === 'object') {
-        p.blueprint = normalizeBlueprint(data.blueprint);
+        p.blueprint = normalizeBlueprint(data.blueprint, this.registry);
         if (data.preview) p.preview = data.preview;
         await this.projects.save(p);
       }
@@ -293,9 +287,10 @@ export class App {
       blueprint: bp,
       registry: this.registry,
       t: editorText(),
+      theme: editorTheme(this.themeMode),
       embedded: true,
       clipboardKey: STORAGE_KEYS.clipboard,
-      code: (b) => programText(compile(b, this.registry, this.titleOpt)),
+      extensions: [soundEditor({ code: (ed) => programText(compile(ed.state.toJSON(), this.registry, this.titleOpt)) })],
       onChange: (b) => {
         const renamed = b.name !== this.current?.name;
         this.current = b;
@@ -306,7 +301,6 @@ export class App {
       },
       onClose: (b) => setTimeout(() => this.mountEditor(b), 0),
     }).mount(this.graphEl);
-    setEditorTheme(this.editor, editorTheme(this.themeMode));
     this.current = this.editor.state.toJSON();
     this.recompile();
   }

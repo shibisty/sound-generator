@@ -43,7 +43,7 @@ In the panel every channel has:
 * **In / Out, s** — time of a full rise and fall (wetting is quick, drying slow);
 * a bar of the current value with ▲ or ▼, and ⇥ to jump to the target;
 * **Auto** — the channel wanders by itself (a small weather loop);
-* **From weather** — the target follows simple rules by the channel's name (`src/weather.ts`, `weatherTarget`):
+* **From weather** — the target follows simple rules by the channel's name (`weatherTarget` of `@blueprintsjs/sound`):
 
 | The name contains | Target |
 |---|---|

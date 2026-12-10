@@ -106,16 +106,5 @@
   "app.wavClip": "The peak is {db} dBFS: clipped. Raise the full scale of the Sound Output.",
   "app.wavDone": "{name}: {seconds} s, LAeq {laeq} dB, peak {peak} dBFS",
   "app.mapNear": "Hits around the listener (last seconds)",
-  "app.spectrum": "Spectrum, dB SPL per third octave",
-  "diag.no-output": "Add a Sound Output node",
-  "diag.many-outputs": "More than one Sound Output: the first one is used",
-  "diag.cycle": "The graph has a loop: the wire is ignored",
-  "diag.bad-literal": "Cannot read \"{value}\" on input \"{pin}\"",
-  "diag.unknown-node": "Unknown node type \"{type}\"",
-  "diag.no-js": "Node \"{title}\" cannot be compiled",
-  "diag.compile-error": "{title}: {error}",
-  "diag.node-warning": "Node warning",
-  "warn.bad-name": "Give the node a name",
-  "warn.far-near": "The far radius is smaller than the near radius",
-  "warn.same-name": "Another node uses this name"
+  "app.spectrum": "Spectrum, dB SPL per third octave"
 }

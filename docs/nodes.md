@@ -2,7 +2,7 @@
 
 [← Documentation](README.md)
 
-This reference is generated from the node definitions (`src/nodes.ts`), so the names, inputs and defaults match the
+This reference is generated from the node definitions (`src/nodes.ts` of `@blueprintsjs/sound`), so the names, inputs and defaults match the
 code. The physics of each model is described in [physics.md](physics.md). The interface is also available in Russian and
 Ukrainian (`?lang=ru`, `?lang=uk`): the node names below are the English originals.
 

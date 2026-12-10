@@ -1,6 +1,7 @@
 // Export / import file: a bundle with the blueprint and its listening settings (weather, states), or a plain blueprint.
-import { normalizeBlueprint } from 'blueprintsjs';
-import type { Blueprint } from 'blueprintsjs';
+import { normalizeBlueprint } from '@blueprintsjs/core';
+import type { Blueprint } from '@blueprintsjs/core';
+import { registry } from '../registry';
 import type { ProjectPreview } from './projects';
 
 export const BUNDLE_FORMAT = 'sound-blueprints';
@@ -36,7 +37,7 @@ export function parseImport(data: unknown): { blueprint: Blueprint; preview?: Pr
   const raw = isBundle ? data.blueprint : data;
   if (!isObject(raw) || !Array.isArray(raw.nodes)) throw new BadImportError();
   const preview = isBundle && isObject(data.preview) ? (data.preview as ProjectPreview) : undefined;
-  return { blueprint: normalizeBlueprint(raw), ...(preview ? { preview } : {}) };
+  return { blueprint: normalizeBlueprint(raw, registry), ...(preview ? { preview } : {}) };
 }
 
 /** A file-name-safe version of a project name. */

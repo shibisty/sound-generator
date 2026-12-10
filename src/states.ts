@@ -2,8 +2,8 @@
 // a target set by the user, by the weather of the panel ("from weather", weather.ts) or by the game, and a current
 // value that moves towards it at its own speed — wetting is quick, drying slow. The value and the trend go to the
 // sound program as uState / uTrend go to the shader.
-import { weatherTarget } from './weather';
-import type { WeatherValues } from './weather';
+import { weatherTarget } from '@blueprintsjs/sound';
+import type { WeatherValues } from '@blueprintsjs/sound';
 
 export interface ChannelSettings {
   target: number;

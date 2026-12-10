@@ -1,10 +1,13 @@
-// Interface languages. Dictionaries are flat JSON files: `app.*` (this app), `diag.*` / `warn.*`
-// (compiler diagnostics by code), and the node texts the graph editor looks up (`node.*`, `label.*`,
-// `cat.*`, `desc.*`). English node texts are the node definitions themselves.
-import { createText } from 'blueprintsjs/editor';
-import type { Text } from 'blueprintsjs/editor';
-import { locales } from 'blueprintsjs/locales';
-import type { Diagnostic } from '../types';
+// Interface languages. The app's own dictionaries are flat JSON files: `app.*` (this app) and `title.*` (titles of
+// the example nodes). Node texts (`node.*`, `label.*`, `cat.*`, `desc.*`, `meter.*`) and diagnostics (`diag.*`,
+// `warn.*`) come from @blueprintsjs/sound/locales (English: the definitions and DIAGNOSTIC_TEXTS), the graph
+// editor's own texts from @blueprintsjs/editor/locales.
+import { createText } from '@blueprintsjs/editor';
+import type { Text } from '@blueprintsjs/editor';
+import { locales as editorLocales } from '@blueprintsjs/editor/locales';
+import { DIAGNOSTIC_TEXTS, diagnosticKey } from '@blueprintsjs/sound';
+import type { Diagnostic } from '@blueprintsjs/sound';
+import { locales as soundLocales } from '@blueprintsjs/sound/locales';
 import { format } from './format';
 import en from './en.json';
 import ru from './ru.json';
@@ -47,22 +50,21 @@ export function tr(key: MessageKey, params?: Record<string, string | number>): s
   return format(text, params);
 }
 
-/** A text that may have a translation under `key` (meter labels of nodes…), else `fallback`. */
+/** A text that may have a translation under `key` (meter labels of nodes, example titles…), else `fallback`. */
 export function trOr(key: string, fallback: string): string {
-  return DICTIONARIES[current][key] ?? (en as Dict)[key] ?? fallback;
+  return DICTIONARIES[current][key] ?? soundLocales[current]?.[key] ?? fallback;
 }
 
-/** Text lookup for the graph editor: our node texts first, then the editor's own dictionary. */
+/** Text lookup for the graph editor: the app's texts, the sound nodes', then the editor's own dictionary. */
 export function editorText(lang: Lang = current): Text {
   if (lang === 'en') return createText();
-  const own = locales[lang];
-  return createText(DICTIONARIES[lang], ...(own ? [own] : []));
+  return createText(DICTIONARIES[lang], soundLocales[lang], editorLocales[lang]);
 }
 
 /** A compiler diagnostic in the current language. */
 export function diagnosticText(d: Pick<Diagnostic, 'code' | 'warning' | 'params' | 'message'>): string {
-  const key = d.code === 'node-warning' && d.warning ? `warn.${d.warning}` : `diag.${d.code}`;
-  const text = DICTIONARIES[current][key] ?? (en as Dict)[key];
+  const key = diagnosticKey(d);
+  const text = soundLocales[current]?.[key] ?? DIAGNOSTIC_TEXTS[key];
   return text ? format(text, d.params) : d.message;
 }
 

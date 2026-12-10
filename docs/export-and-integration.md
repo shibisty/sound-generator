@@ -7,7 +7,7 @@
 | Export / Import | `*.sound.json` | The project: the graph and its listening settings (weather, states, parameters, particle feed). Format `sound-blueprints`, version 1; a bare blueprint imports too. |
 | WAV… | `*.wav`, `*_loop.wav` | Offline render with the current weather and states: loops for `TerraSoundBank`. |
 | JS module | `*.sound.js` | Standalone: the runtime, the program and an AudioWorklet host. For the particle system, a web game, any page with Web Audio. |
-| Copy JS | clipboard | The program text (the same as the JavaScript tab). |
+| Copy JS | clipboard | The program text (the same as the Program tab). |
 
 ## WAV
 
@@ -54,7 +54,7 @@ sound.impact('particles', { x: 1, y: -1.7, z: -2, speed: 7, mass: 3e-5 }); // on
 sound.onMeters((m) => console.log(m.laeq, m.lzeq, m.peak, m.load));
 ```
 
-* The module carries the text of `dsp.js` and of the processor. The AudioWorklet is loaded from a Blob URL once per
+* The module carries the text of the runtime and of the processor (`workletModuleText()` of `@blueprintsjs/sound`). The AudioWorklet is loaded from a Blob URL once per
   `AudioContext`. Several sounds in one context work: the processor is registered once.
 * `PARAMS` lists the program's inputs: `{kind: 'param' | 'weather' | 'state' | 'trend', name, index, default, min, max,
   unit}`. Unknown names are silently ignored.
@@ -103,7 +103,7 @@ game is the next step. What is ready for it:
 
 * The compiler emits simple code: objects, `tick` calls, the arrays `P` / `M` / `T`. The same output can be generated
   for C++.
-* Inside the sample loop `dsp.js` allocates no memory (except when composing a thunder strike): it is classes with
+* Inside the sample loop the runtime allocates no memory (except when composing a thunder strike): it is classes with
   fields and `Float64Array`. It can be rewritten in C++ one to one, for example in `terracore` as a custom
   `AudioStream` / `AudioStreamPlayback`.
 * Channels and keys match `TerraWeather.state` and the states of the terrain and materials. The link is the same calls:

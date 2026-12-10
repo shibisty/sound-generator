@@ -3,7 +3,7 @@
 // the program's meters.
 import { tr, trOr } from '../i18n';
 import type { MessageKey } from '../i18n';
-import { WEATHER, WEATHER_PRESETS } from '../weather';
+import { WEATHER, WEATHER_PRESETS } from '@blueprintsjs/sound';
 import type { App } from './app';
 import { byId, el } from './dom';
 

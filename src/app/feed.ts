@@ -2,7 +2,7 @@
 // points around the listener fall under gravity (drops at most at their terminal speed) and hit the ground; each
 // collision is packed as the particle system or a game would send it: [x, y, z, speed, mass, size, liquid, e],
 // y — height of the hit above the ear (the ground is 1.7 m below it).
-import { H } from '../runtime/dsp.js';
+import { H } from '@blueprintsjs/sound';
 
 export interface FeedSettings {
   on: boolean;

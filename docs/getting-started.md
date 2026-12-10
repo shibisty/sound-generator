@@ -5,6 +5,9 @@
 ## Running
 
 ```bash
+# once: build @blueprintsjs/core, editor and sound in the blueprintsjs monorepo next to this folder
+(cd ../../../npm/blueprintsjs && npm install && npm run build -w packages/core -w packages/editor -w packages/sound)
+
 npm install
 npm run dev          # http://localhost:5190
 ```
@@ -23,7 +26,7 @@ Sound starts with **▶ Listen**: browsers allow audio only after a user action.
 |---|---|
 | Tabs at the top | Projects. Double-click or F2 renames, × deletes, + makes a new sound: Weather → Rain → Surface → Output. |
 | Left | The block palette by category, with search at the top. Add a block by dragging it, right-clicking the canvas or pressing Tab. |
-| Graph | The graph itself. The **JavaScript** tab shows the generated program. |
+| Graph | The graph itself. The **Program** tab shows the generated program. |
 | Right of the graph | Properties of the selected node: description, settings, inputs. With nothing selected, the controls help. |
 | View (top right) | The map of hits around the listener and the third-octave spectrum. |
 | Toolbar | Listen / Stop, monitor volume, examples, WAV, JS module, Copy JS, project export and import, theme, language. |
@@ -89,14 +92,15 @@ Every node is described in the [node reference](nodes.md); why it sounds the way
 
 ## The generated code
 
-The **JavaScript** tab above the graph shows the program the AudioWorklet runs. Every node is marked with a comment
-holding its title and id. **Copy JS** puts this text on the clipboard.
+The **Program** tab above the graph shows the program the AudioWorklet runs. Every node is marked with a comment
+holding its id and title; a click on such a line selects the node in the graph. **Copy JS** puts this text on the
+clipboard.
 
 ![The generated program](images/09-javascript.png)
 
 ## Graph controls
 
-The controls are the same as in the material editor, they come with `blueprintsjs`:
+The controls are the same as in the material editor, they come with `@blueprintsjs/editor`:
 
 | Action | How |
 |---|---|

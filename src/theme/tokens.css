@@ -1,5 +1,5 @@
 /* App colour tokens. data-theme on <html> is set before the styles load (index.html) and by theme/index.ts.
-   The graph editor has its own tokens (--bpe-*, blueprintsjs THEME_TOKENS) and follows the same choice. */
+   The graph editor has its own tokens (--bpe-*, THEME_TOKENS of @blueprintsjs/editor) and follows the same choice. */
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
